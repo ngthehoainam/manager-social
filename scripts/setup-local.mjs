@@ -22,14 +22,14 @@ try {
   console.log('Local admin seed already exists; existing credentials preserved.');
 } catch (error) {
   if (error.code !== 'ENOENT') throw error;
-  const email = 'admin@tamviet.local';
+  const email = 'admin@manager-social.local';
   const password = randomBytes(18).toString('base64url');
   const encoded = await hashPassword(password);
   await createIfMissing(
     '.local/admin.sql',
-    `-- Local development only. Never apply to production.\nINSERT OR IGNORE INTO users(id,email,name,password_hash,role) VALUES ('local-admin',${sqlQuote(email)},'Quản trị Tâm Việt',${sqlQuote(encoded)},'super_admin');\n`
+    `-- Local development only. Never apply to production.\nINSERT OR IGNORE INTO users(id,email,name,password_hash,role) VALUES ('local-admin',${sqlQuote(email)},'Quản trị Manager Social',${sqlQuote(encoded)},'super_admin');\n`
   );
   await createIfMissing('.local/admin-credentials.txt', `Email: ${email}\nPassword: ${password}\n`);
 }
 console.log(`Local configuration ready. Credentials: ${fileURLToPath(new URL('.local/admin-credentials.txt', root))}`);
-console.log('Next: npm run db:migrate && npm run db:admin --workspace @tamviet/api && npm run typegen && npm run dev');
+console.log('Next: npm run db:migrate && npm run db:admin --workspace @manager-social/api && npm run typegen && npm run dev');

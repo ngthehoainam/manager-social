@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import type { CurrentUser } from '@tamviet/shared';
+import type { CurrentUser } from '@manager-social/shared';
 import { ChevronDown, LoaderCircle, LogOut, Menu, ShieldCheck, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -26,7 +26,7 @@ export function Topbar({ user }: { user: CurrentUser }) {
   const path = usePathname();
   const [pending, setPending] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const current = navigationItems.find((item) => item.href === path);
+  const current = navigationItems.find((item) => item.href === path || (item.href !== '/' && path.startsWith(`${item.href}/`)));
   const title = path === '/account' ? t('account.menu') : t(`nav.${current?.key ?? 'dashboard'}`);
   const roleLabel = t(user.role === 'super_admin' ? 'ui.superAdmin' : 'ui.branchManager');
   const initials = user.name

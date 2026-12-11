@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 
-const processes = ['@tamviet/api', '@tamviet/web'].map((workspace) =>
+const processes = ['@manager-social/api', '@manager-social/web'].map((workspace) =>
   spawn(process.execPath, [process.env.npm_execpath, 'run', 'dev', '--workspace', workspace], { stdio: 'inherit', env: process.env })
 );
 let stopping = false;

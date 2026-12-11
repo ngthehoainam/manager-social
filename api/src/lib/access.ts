@@ -1,4 +1,4 @@
-import type { CurrentUser } from '@tamviet/shared';
+import type { CurrentUser } from '@manager-social/shared';
 import { AppError } from './errors';
 
 export interface WriteContext {

@@ -1,4 +1,4 @@
-# Tâm Việt · Base dự án
+# Manager Social
 
 Dự án gồm web Next.js, API Hono chạy trên Cloudflare Workers và cơ sở dữ liệu D1.
 
@@ -15,12 +15,16 @@ Yêu cầu Node.js 22.14 trở lên và npm.
 npm ci
 npm run setup:local
 npm run db:migrate
-npm run db:admin --workspace @tamviet/api
+npm run db:admin --workspace @manager-social/api
 npm run typegen
 npm run dev
 ```
 
 Mở http://localhost:3000 và lấy thông tin đăng nhập trong .local/admin-credentials.txt. API local chạy trên cổng 8787.
+
+Khi triển khai bản đổi tên, người dùng có phiên đăng nhập cũ cần đăng nhập lại.
+
+Trước khi triển khai production, đối chiếu `account_id`, `database_id` và `WEB_ORIGIN` trong `api/wrangler.jsonc` với tài nguyên Cloudflare của Manager Social.
 
 ## Kiểm tra
 

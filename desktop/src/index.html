@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manager Social · Đồng bộ dữ liệu</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Đồng bộ dữ liệu nguồn</h1>
+      <p>Chọn tài khoản kết nối đã cấp quyền trên Manager Social. Ứng dụng chỉ đọc phạm vi được cho phép.</p>
+      <form id="sync-form">
+        <label>URL hệ thống<input name="systemUrl" type="url" value="http://localhost:3000" required /></label>
+        <label>ID tài khoản kết nối<input name="connectionId" required /></label>
+        <label>Token Electron<input name="desktopToken" type="password" autocomplete="off" required /></label>
+        <button type="submit">Chạy đồng bộ</button>
+      </form>
+      <p id="status" role="status">Sẵn sàng</p>
+      <pre id="result"></pre>
+    </main>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

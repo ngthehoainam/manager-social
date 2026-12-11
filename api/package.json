@@ -1,5 +1,5 @@
 {
-  "name": "@tamviet/api",
+  "name": "@manager-social/api",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@hono/zod-validator": "^0.7.4",
-    "@tamviet/shared": "*",
+    "@manager-social/shared": "*",
     "hono": "^4.10.0"
   },
   "devDependencies": {

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
-import { loginSchema } from '@tamviet/shared';
+import { loginSchema } from '@manager-social/shared';
 import { login } from '../auth.api';
 import { loginErrorKey } from '@/lib/client/errors';
 import type { UiErrorKey } from '@/lib/client/errors';

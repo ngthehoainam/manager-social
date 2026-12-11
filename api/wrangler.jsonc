@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "tamviet-api",
+  "name": "manager-social-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-02",
   "compatibility_flags": ["nodejs_compat"],
@@ -17,23 +17,23 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "tamviet-local",
+      "database_name": "manager-social-local",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
   "env": {
     "production": {
-      "name": "tamviet-api",
+      "name": "manager-social-api",
       "workers_dev": false,
       "vars": {
         "APP_ENV": "production",
-        "WEB_ORIGIN": "https://tamviet-web.tranhoangcuong28.workers.dev"
+        "WEB_ORIGIN": "https://manager-social-web.tranhoangcuong28.workers.dev"
       },
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "tamviet-production",
+          "database_name": "manager-social-production",
           "database_id": "7c79d514-7430-4b6a-a6e9-8ddca44c3153",
           "migrations_dir": "migrations"
         }

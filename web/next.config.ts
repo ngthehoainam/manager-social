@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 // Local dev uses the local Hono HTTP server; production uses the API service binding.
 const config: NextConfig = {
-  transpilePackages: ['@tamviet/shared'],
+  transpilePackages: ['@manager-social/shared'],
   poweredByHeader: false,
   async headers() {
     return [

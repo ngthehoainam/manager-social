@@ -1,7 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import type { CurrentUser } from '@tamviet/shared';
+import type { CurrentUser } from '@manager-social/shared';
 import { backendFetch } from './backend';
 
 // Returns the signed-in user even when they still must choose a new password.

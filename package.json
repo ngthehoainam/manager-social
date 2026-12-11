@@ -1,10 +1,11 @@
 {
-  "name": "tam-viet",
+  "name": "manager-social",
   "private": true,
   "packageManager": "npm@10.9.9",
   "workspaces": [
     "api",
     "web",
+    "desktop",
     "packages/*"
   ],
   "engines": {
@@ -18,14 +19,16 @@
   "scripts": {
     "setup:local": "node --experimental-strip-types scripts/setup-local.mjs",
     "dev": "node scripts/dev.mjs",
-    "typegen": "npm run typegen --workspace @tamviet/api && npm run typegen --workspace @tamviet/web",
+    "typegen": "npm run typegen --workspace @manager-social/api && npm run typegen --workspace @manager-social/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "test": "node --experimental-strip-types --test tests/*.test.mjs && node --import tsx --test tests/*.integration.mjs",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
-    "build": "npm run build --workspace @tamviet/api && npm run build:worker --workspace @tamviet/web",
+    "build": "npm run build --workspace @manager-social/api && npm run build:worker --workspace @manager-social/web",
+    "desktop:dev": "npm run dev --workspace @manager-social/desktop",
+    "test:desktop": "npm run test --workspace @manager-social/desktop",
     "deploy:api": "node --env-file=.env node_modules/wrangler/bin/wrangler.js deploy --config api/wrangler.jsonc --env production",
-    "db:migrate": "npm run db:migrate --workspace @tamviet/api",
+    "db:migrate": "npm run db:migrate --workspace @manager-social/api",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

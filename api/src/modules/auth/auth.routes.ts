@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
-import { changePasswordSchema, loginSchema } from '@tamviet/shared';
+import { changePasswordSchema, loginSchema } from '@manager-social/shared';
 import { setCookie, deleteCookie } from 'hono/cookie';
 import { authenticate } from '../../middleware/auth';
 import type { AppEnv } from '../../types';

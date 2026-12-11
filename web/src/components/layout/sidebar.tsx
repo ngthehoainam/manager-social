@@ -1,5 +1,5 @@
 'use client';
-import type { Role } from '@tamviet/shared';
+import type { Role } from '@manager-social/shared';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { navigationItems } from './navigation';
@@ -20,19 +20,21 @@ export function SidebarContent({ role, onNavigate }: { role: Role; onNavigate?: 
       <nav aria-label={t('ui.navigation')} className="sidebar-nav">
         {navigationItems
           .filter((item) => !item.adminOnly || role === 'super_admin')
-          .map(({ key, href, icon: Icon }) => {
+          .map(({ key, href, icon: Icon, group }, index, items) => {
             const active = path === href;
             return (
-              <Link
-                key={key}
-                href={href}
-                onClick={onNavigate}
-                className={active ? 'nav-link active' : 'nav-link'}
-                aria-current={active ? 'page' : undefined}
-              >
-                <Icon size={18} aria-hidden="true" />
-                <span>{t('nav.' + key)}</span>
-              </Link>
+              <div key={key}>
+                {group && (index === 0 || items[index - 1]?.group !== group) && <div className="nav-group-title">{t(`nav.${group}Group`)}</div>}
+                <Link
+                  href={href}
+                  onClick={onNavigate}
+                  className={`${active ? 'nav-link active' : 'nav-link'}${group ? ' nav-child' : ''}`}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{t('nav.' + key)}</span>
+                </Link>
+              </div>
             );
           })}
       </nav>

@@ -1,7 +1,7 @@
-import type { CurrentUser } from '@tamviet/shared';
+import type { CurrentUser } from '@manager-social/shared';
 import type { Services } from './services';
 
 export type AppEnv = {
-  Bindings: Env & { JWT_SECRET: string };
+  Bindings: Env & { JWT_SECRET: string; SOCIAL_SECRET_KEY: string };
   Variables: { user: CurrentUser; sessionId: string; requestId: string; services: Services };
 };

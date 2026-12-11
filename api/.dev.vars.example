@@ -1,2 +1,3 @@
 # Generate a local secret with npm run setup:local.
 JWT_SECRET=replace-with-at-least-32-random-characters
+SOCIAL_SECRET_KEY=replace-with-64-hex-characters
