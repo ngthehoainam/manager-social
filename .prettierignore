@@ -1,0 +1,12 @@
+# Generated or vendored output
+package-lock.json
+**/node_modules
+**/dist
+**/.next
+**/.open-next
+**/.wrangler
+**/next-env.d.ts
+**/cloudflare-env.d.ts
+**/worker-configuration.d.ts
+.local
+web/public

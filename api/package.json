@@ -1,0 +1,23 @@
+{
+  "name": "@tamviet/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "build": "wrangler deploy --dry-run --env= --outdir dist",
+    "deploy": "wrangler deploy --env production",
+    "typegen": "wrangler types --include-runtime=false",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "db:admin": "wrangler d1 execute DB --local --file ../.local/admin.sql",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote --env production"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.7.4",
+    "@tamviet/shared": "*",
+    "hono": "^4.10.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.45.0"
+  }
+}

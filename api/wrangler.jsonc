@@ -1,0 +1,44 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tamviet-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "head_sampling_rate": 1
+  },
+  "vars": {
+    "APP_ENV": "development",
+    "WEB_ORIGIN": "http://localhost:3000"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tamviet-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "production": {
+      "name": "tamviet-api",
+      "workers_dev": false,
+      "vars": {
+        "APP_ENV": "production",
+        "WEB_ORIGIN": "https://tamviet-web.tranhoangcuong28.workers.dev"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tamviet-production",
+          "database_id": "7c79d514-7430-4b6a-a6e9-8ddca44c3153",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  },
+  "account_id": "5e861c653f0c87fdb5d86efe294c243e"
+}

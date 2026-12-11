@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tamviet-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-02",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "binding": "ASSETS", "directory": ".open-next/assets" },
+  "services": [
+    { "binding": "API", "service": "tamviet-api" },
+    { "binding": "WORKER_SELF_REFERENCE", "service": "tamviet-web" }
+  ],
+  "observability": { "enabled": true, "redact_query_string": true, "head_sampling_rate": 1 },
+  "env": {
+    "production": {
+      "name": "tamviet-web",
+      "services": [
+        { "binding": "API", "service": "tamviet-api" },
+        { "binding": "WORKER_SELF_REFERENCE", "service": "tamviet-web" }
+      ],
+      "assets": { "binding": "ASSETS", "directory": ".open-next/assets" }
+    }
+  }
+}

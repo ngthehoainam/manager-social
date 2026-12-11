@@ -1,0 +1,20 @@
+import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
+// Local dev uses the local Hono HTTP server; production uses the API service binding.
+const config: NextConfig = {
+  transpilePackages: ['@tamviet/shared'],
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
+        ]
+      }
+    ];
+  }
+};
+export default createNextIntlPlugin('./src/i18n/request.ts')(config);
