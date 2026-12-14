@@ -4,6 +4,7 @@ import { zValidator } from '@hono/zod-validator';
 import { authenticate, passwordChangeCleared, superAdmin } from '../../middleware/auth';
 import { validationHook } from '../../lib/validation';
 import type { AppEnv } from '../../types';
+import { createGoogleSheet, sheetCsv } from './google-sheet-export';
 
 export const socialContent = new Hono<AppEnv>();
 socialContent.use('*', authenticate, passwordChangeCleared, superAdmin);
@@ -34,29 +35,35 @@ socialContent.get('/groups', async (c) => {
   });
 });
 
-socialContent.get('/posts', async (c) => {
+function postFilters(query: (key: string) => string | undefined) {
   const filters = ['1=1'];
   const values: (string | number)[] = [];
   for (const [param, column] of [
     ['platformId', 'p.platform_id'],
     ['groupId', 'p.group_id']
   ] as const) {
-    const value = c.req.query(param);
+    const value = query(param);
     if (value) {
       filters.push(`${column}=?`);
       values.push(value);
     }
   }
-  if (c.req.query('from')) {
+  const from = query('from');
+  const to = query('to');
+  if (from) {
     filters.push('substr(p.published_at,1,10)>=?');
-    values.push(c.req.query('from')!);
+    values.push(from);
   }
-  if (c.req.query('to')) {
+  if (to) {
     filters.push('substr(p.published_at,1,10)<=?');
-    values.push(c.req.query('to')!);
+    values.push(to);
   }
-  if (c.req.query('follow') === 'true') filters.push('p.is_follow=1');
-  const where = filters.join(' AND ');
+  if (query('follow') === 'true') filters.push('p.is_follow=1');
+  return { where: filters.join(' AND '), values };
+}
+
+socialContent.get('/posts', async (c) => {
+  const { where, values } = postFilters((key) => c.req.query(key));
   const total = await c.env.DB.prepare(`SELECT count(*) AS count ${postFrom} WHERE ${where}`)
     .bind(...values)
     .first<{ count: number }>();
@@ -70,6 +77,44 @@ socialContent.get('/posts', async (c) => {
       .all()
   ).results;
   return c.json({ data: { items: rows, total: total?.count ?? 0, page, pageSize: limit } });
+});
+
+socialContent.post('/posts/export', async (c) => {
+  const { GOOGLE_DRIVE_FOLDER_ID: folderId, GOOGLE_SERVICE_ACCOUNT_JSON: credentials } = c.env;
+  if (!folderId || !credentials) return c.json({ error: { code: 'SHEET_NOT_CONFIGURED' } }, 503);
+
+  const { where, values } = postFilters((key) => c.req.query(key));
+  const columns = [
+    ['external_post_id', 'Mã bài viết'],
+    ['platform_name', 'Nền tảng'],
+    ['group_name', 'Nhóm'],
+    ['published_at', 'Ngày đăng'],
+    ['author_name', 'Tác giả'],
+    ['content', 'Nội dung'],
+    ['source_url', 'Liên kết bài gốc'],
+    ['interactions', 'Lượt tương tác'],
+    ['comments_reported', 'Bình luận tại nguồn'],
+    ['comments_imported', 'Bình luận đã nhập']
+  ] as const;
+  const limit = 500;
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${postSelect} ${postFrom} WHERE ${where} ORDER BY p.published_at DESC,p.created_at DESC,p.id DESC LIMIT ?`
+  ).bind(...values, limit + 1).all<Record<string, string | number | null>>();
+  if (results.length > limit) return c.json({ error: { code: 'SHEET_EXPORT_LIMIT' } }, 422);
+  if (!results.length) return c.json({ error: { code: 'SHEET_EXPORT_EMPTY' } }, 422);
+  const csv = sheetCsv([
+    columns.map(([, title]) => title),
+    ...results.map((row) => columns.map(([key]) => (key === 'author_name' ? row.author_name || row.source_author_name : row[key]) ?? null))
+  ]);
+  if (new TextEncoder().encode(csv).byteLength > 4 * 1024 * 1024) {
+    return c.json({ error: { code: 'SHEET_EXPORT_LIMIT' } }, 422);
+  }
+  try {
+    const url = await createGoogleSheet(folderId, credentials, csv);
+    return c.json({ data: { url, count: results.length } }, 201);
+  } catch {
+    return c.json({ error: { code: 'SHEET_EXPORT_FAILED' } }, 502);
+  }
 });
 
 socialContent.get('/posts/:id', async (c) => {

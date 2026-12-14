@@ -2,10 +2,10 @@
 
 Dự án gồm web Next.js, API Hono chạy trên Cloudflare Workers và cơ sở dữ liệu D1.
 
-- **Đăng nhập** tại /vi/login hoặc /en/login. Tài khoản dùng mật khẩu tạm cần đặt mật khẩu mới trước khi vào dashboard.
-- **Dashboard** tại /vi hoặc /en. Sidebar hiển thị menu phù hợp với vai trò và thu gọn trên màn hình nhỏ.
-- **Tài khoản cá nhân** tại /vi/account hoặc /en/account. Người dùng có thể xem thông tin, đổi mật khẩu và đăng xuất qua menu tài khoản.
-- **Quản lý tài khoản** tại /vi/users hoặc /en/users. Quản trị viên có thể tạo tài khoản, đổi vai trò, đặt lại mật khẩu, khóa hoặc mở khóa tài khoản và thu hồi phiên đăng nhập.
+- **Đăng nhập** tại `/vi/login`. Tài khoản dùng mật khẩu tạm cần đặt mật khẩu mới trước khi vào trang tổng quan.
+- **Tổng quan** tại `/vi`. Thanh bên hiển thị mục phù hợp với vai trò và thu gọn trên màn hình nhỏ.
+- **Tài khoản cá nhân** tại `/vi/account`. Người dùng có thể xem thông tin, đổi mật khẩu và đăng xuất qua menu tài khoản.
+- **Quản lý tài khoản** tại `/vi/users`. Quản trị viên có thể tạo tài khoản, đổi vai trò, đặt lại mật khẩu, khóa hoặc mở khóa tài khoản và thu hồi phiên đăng nhập.
 
 ## Chạy local
 
@@ -33,7 +33,17 @@ npm run check
 npm run build
 ```
 
+## Xuất bài viết sang Google Sheets
+
+Nút **Xuất** tạo một bảng tính mới chứa bài viết khớp với bộ lọc hiện tại, tối đa 500 bài hoặc 4 MB. Sau khi xuất, chọn **Mở Google Sheets** để xem tệp.
+
+1. Bật Google Drive API trong dự án Google Cloud của tài khoản dịch vụ.
+2. Tạo thư mục trong **Bộ nhớ dùng chung** của Google Workspace và cấp cho email tài khoản dịch vụ quyền tạo tệp trong thư mục.
+3. Đặt `GOOGLE_DRIVE_FOLDER_ID` bằng ID thư mục và `GOOGLE_SERVICE_ACCOUNT_JSON` bằng JSON của tài khoản dịch vụ trên một dòng trong `api/.dev.vars`. Với môi trường triển khai, đặt hai biến trong cấu hình bí mật của API Worker.
+
 ## Nhập dữ liệu mạng xã hội
+
+Migration [0003_social.sql](api/migrations/0003_social.sql) tạo bảng bài viết, bình luận, nền tảng, nhóm, tác giả, kết nối và lịch sử nhập. Lệnh `npm run db:migrate` áp dụng các migration còn thiếu cho D1 local. Quản trị viên mở danh sách bài viết tại `/vi/posts`.
 
 Trong console, quản trị viên tạo nền tảng tại **Cấu hình → Nền tảng**. Với CSV, mở trang nhập dữ liệu, chọn nền tảng và múi giờ nguồn, rồi xem trước trước khi xác nhận. Nhập bài viết trước bình luận để hệ thống đối chiếu ID bài cha. Có thể xem lại kết quả theo từng đợt trên trang nhập dữ liệu.
 

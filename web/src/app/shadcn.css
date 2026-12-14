@@ -47,24 +47,23 @@
 @layer base {
   :root {
     --radius: 0.625rem;
-    --background: #f4f7fc;
-    --foreground: #182a46;
+    --background: #f1f9ff;
+    --foreground: #15344f;
     --card: #fff;
     --card-foreground: var(--foreground);
     --popover: #fff;
     --popover-foreground: var(--foreground);
-    /* Royal blue sampled from the compact Tâm Việt logo. */
-    --primary: #184493;
+    --primary: #176ab4;
     --primary-foreground: #fff;
-    --primary-hover: #123677;
-    --primary-active: #0e2a60;
-    --secondary: #e8effb;
-    --secondary-foreground: #183b78;
-    --muted: #edf2f9;
-    --muted-foreground: #5d6f89;
-    --accent: #eaf0fc;
+    --primary-hover: #125994;
+    --primary-active: #104873;
+    --secondary: #e2f3ff;
+    --secondary-foreground: #174f7b;
+    --muted: #edf6fc;
+    --muted-foreground: #58748c;
+    --accent: #e5f4ff;
     --accent-foreground: var(--primary);
-    --accent-hover: #dce7fa;
+    --accent-hover: #d2ecff;
     --destructive: #b42335;
     --destructive-foreground: #fff;
     --destructive-soft: #fff1f2;
@@ -83,10 +82,10 @@
     --table-header: #f5f8fd;
     --table-divider: #e7edf6;
     --topbar-background: #ffffffdf;
-    --brand-panel: #e8effb;
-    --brand-panel-foreground: #16366d;
-    --brand-panel-muted: #49618a;
-    --brand-panel-symbol: #a4bce5;
+    --brand-panel: #dff3ff;
+    --brand-panel-foreground: #164c73;
+    --brand-panel-muted: #416c8b;
+    --brand-panel-symbol: #89c9ef;
     --shadow-color: #173b7612;
     --shadow-subtle: #173b7610;
     --chart-1: var(--primary);

@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { logout } from '@/features/auth/auth.api';
-import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -75,7 +74,6 @@ export function Topbar({ user }: { user: CurrentUser }) {
           </div>
         </div>
         <div className="topbar-actions">
-          <LanguageSwitcher />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="account-trigger" disabled={pending} aria-label={`${t('ui.account')}: ${user.name}`}>

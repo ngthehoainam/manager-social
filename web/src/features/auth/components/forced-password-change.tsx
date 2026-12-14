@@ -9,7 +9,6 @@ import { ChangePasswordForm } from './change-password-form';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { BrandLogo } from '@/components/ui/brand-logo';
-import { LanguageSwitcher } from '@/components/ui/language-switcher';
 
 // First sign-in with a temporary password. Shown outside the console shell: until the password is changed the
 // API refuses every other request. Same frame as the login page, so it reads as the last step of signing in.
@@ -34,24 +33,15 @@ export function ForcedPasswordChange({ email }: { email: string }) {
         <section className="login-brand-panel" aria-label={t('common.club')}>
           <div className="login-brand-heading">
             <BrandLogo variant="badge" />
-            <span>
-              Tâm Việt<small>TAEKWONDO CLUB</small>
-            </span>
+            <span>{t('common.management')}</span>
           </div>
           <div className="login-brand-copy">
             <p className="eyebrow">{t('account.forcedBrandEyebrow')}</p>
             <h2>{t('account.forcedBrandTitle')}</h2>
             <p>{t('account.forcedBrandText')}</p>
           </div>
-          <div className="login-brand-footer">
-            <span className="brand-rule" />
-            {t('common.club')}
-          </div>
         </section>
         <div className="login-form-column">
-          <div className="login-languages">
-            <LanguageSwitcher />
-          </div>
           <Card className="login-card forced-card border-0 shadow-none">
             <div className="login-mobile-brand">
               <BrandLogo variant="badge" />

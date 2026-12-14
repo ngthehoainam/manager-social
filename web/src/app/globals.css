@@ -82,9 +82,10 @@ button:disabled {
   gap: 11px;
   padding: 0 12px;
   color: var(--primary);
-  font-size: 21px;
+  font-size: 16px;
   font-weight: 750;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
 }
 .brand small {
   display: block;
@@ -112,7 +113,7 @@ button:disabled {
 .sidebar-nav {
   flex: 1;
   overflow-y: auto;
-  margin-top: 32px;
+  margin-top: 24px;
 }
 .nav-link {
   display: flex;
@@ -140,6 +141,7 @@ button:disabled {
   background: var(--accent);
   color: var(--primary);
   font-weight: 650;
+  box-shadow: inset 3px 0 var(--primary);
 }
 .nav-group-title {
   margin: 20px 12px 6px;
@@ -242,20 +244,6 @@ button:disabled {
   max-height: 300px;
   overflow: auto;
 }
-.sidebar-footer {
-  margin-top: auto;
-  padding: 20px 10px 0;
-  color: var(--muted-foreground);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.sidebar-footer > div:last-child {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 16px;
-}
-.status-dot,
 .badge-dot {
   display: inline-block;
   flex-shrink: 0;
@@ -263,9 +251,6 @@ button:disabled {
   height: 6px;
   border-radius: 50%;
   background: currentColor;
-}
-.status-dot {
-  background: var(--success);
 }
 .main-column {
   flex: 1;
@@ -678,7 +663,7 @@ button:disabled {
   grid-template-columns: 1fr 1fr;
   width: 100%;
   max-width: 1040px;
-  min-height: 640px;
+  min-height: 500px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -689,11 +674,12 @@ button:disabled {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 24px;
   overflow: hidden;
   padding: 44px;
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: linear-gradient(155deg, #ecf8ff, var(--brand-panel) 58%, #c7eaff);
+  color: var(--brand-panel-foreground);
 }
 .login-brand-panel::after {
   position: absolute;
@@ -701,13 +687,13 @@ button:disabled {
   bottom: -260px;
   width: 600px;
   height: 600px;
-  border: 1px solid #ffffff1a;
+  border: 1px solid #fff9;
   border-radius: 50%;
   content: '';
   pointer-events: none;
   box-shadow:
-    0 0 0 70px #ffffff06,
-    0 0 0 140px #ffffff04;
+    0 0 0 70px #fff3,
+    0 0 0 140px #fff2;
 }
 .login-brand-heading {
   z-index: 1;
@@ -719,27 +705,17 @@ button:disabled {
   letter-spacing: -0.5px;
 }
 .login-brand-heading .brand-badge {
-  width: 120px;
-  height: 120px;
-  border: 3px solid white;
-}
-.login-brand-heading small {
-  display: block;
-  margin-top: 4px;
-  font-size: 9px;
-  font-weight: 450;
-  letter-spacing: 0.15em;
+  width: 80px;
+  height: 80px;
 }
 .login-brand-copy {
   z-index: 1;
-  padding: 55px 0;
 }
 .login-brand-copy .eyebrow {
-  color: #d2e0fa;
+  color: var(--primary);
 }
 .login-brand-copy h2 {
   max-width: 370px;
-  margin-top: 18px;
   font-size: 37px;
   font-weight: 550;
   line-height: 1.25;
@@ -748,32 +724,14 @@ button:disabled {
 .login-brand-copy > p:last-child {
   max-width: 350px;
   margin-top: 20px;
-  color: #d2e0fa;
+  color: var(--brand-panel-muted);
   font-size: 13px;
   line-height: 1.9;
-}
-.login-brand-footer {
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #d2e0fa;
-  font-size: 11px;
-}
-.brand-rule {
-  display: inline-block;
-  width: 24px;
-  height: 1px;
-  background: currentColor;
 }
 .login-form-column {
   display: flex;
   flex-direction: column;
   padding: 24px 32px;
-}
-.login-languages {
-  display: flex;
-  justify-content: flex-end;
 }
 .login-card {
   flex: 1;
@@ -826,12 +784,6 @@ button:disabled {
   flex-shrink: 0;
   margin-top: 2px;
 }
-.login-footer {
-  padding: 8px 0;
-  color: var(--muted-foreground);
-  text-align: center;
-  font-size: 10px;
-}
 .login-mobile-brand {
   display: none;
 }
@@ -876,11 +828,16 @@ button:disabled {
     padding: 12px 8px 24px;
   }
   .login-mobile-brand {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 650;
   }
   .login-mobile-brand .brand-badge {
-    width: 96px;
-    height: 96px;
+    width: 46px;
+    height: 46px;
   }
 }
 @media (max-width: 640px) {

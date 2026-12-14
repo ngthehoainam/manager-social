@@ -6,11 +6,11 @@ import { Toaster } from '@/components/ui/sonner';
 import '../globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Tâm Việt TAEKWONDO', template: '%s | Tâm Việt TAEKWONDO' },
-  description: 'Hệ thống quản lý câu lạc bộ Tâm Việt TAEKWONDO',
+  title: { default: 'Quản lý thông tin trên các nền tảng', template: '%s | Quản lý thông tin trên các nền tảng' },
+  description: 'Quản lý thông tin trên các nền tảng',
   icons: {
-    icon: [16, 32, 48, 192, 512].map((size) => ({ url: `/brand/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png' })),
-    apple: [{ url: '/brand/icon-180.png', sizes: '180x180', type: 'image/png' }]
+    icon: { url: '/brand/atom.svg', type: 'image/svg+xml', sizes: 'any' },
+    apple: { url: '/brand/atom-180.png', sizes: '180x180', type: 'image/png' }
   }
 };
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
