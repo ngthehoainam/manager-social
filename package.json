@@ -19,6 +19,7 @@
   "scripts": {
     "setup:local": "node --experimental-strip-types scripts/setup-local.mjs",
     "dev": "node scripts/dev.mjs",
+    "social:source-fixture": "node scripts/social-source-fixture.mjs",
     "typegen": "npm run typegen --workspace @manager-social/api && npm run typegen --workspace @manager-social/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",

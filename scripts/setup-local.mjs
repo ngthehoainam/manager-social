@@ -15,7 +15,10 @@ async function createIfMissing(path, data) {
   }
 }
 await mkdir(new URL('.local/', root), { recursive: true, mode: 0o700 });
-await createIfMissing('api/.dev.vars', `JWT_SECRET=${randomBytes(48).toString('base64url')}\n`);
+await createIfMissing(
+  'api/.dev.vars',
+  `JWT_SECRET=${randomBytes(48).toString('base64url')}\nSOCIAL_SECRET_KEY=${randomBytes(32).toString('hex')}\n`
+);
 await createIfMissing('web/.dev.vars', 'NEXTJS_ENV=development\n');
 try {
   await access(new URL('.local/admin.sql', root));

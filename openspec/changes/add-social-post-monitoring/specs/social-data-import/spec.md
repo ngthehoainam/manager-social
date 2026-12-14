@@ -73,14 +73,14 @@ CSV và lô Electron MUST chuyển thông tin tác giả khả dụng vào quy t
 - **WHEN** người nhập xác nhận một bài viết hoặc bình luận hợp lệ chỉ có tên tác giả hoặc không có thông tin tác giả
 - **THEN** dòng được nhập với trạng thái chưa xác định liên kết tác giả và xuất hiện trong báo cáo để đối chiếu sau
 
-### Requirement: Gửi lô từ Electron
+### Requirement: Nhận lô từ ứng dụng bên ngoài
 
-Electron MUST dùng tài khoản kết nối được phép để đọc dữ liệu qua API nguồn đã cấu hình, chuyển đổi về hợp đồng chuẩn và gửi lô có mã định danh tới API Manager Social. Ứng dụng MUST hiển thị trạng thái đọc, gửi và kết quả nhập.
+API MUST nhận lô JSON qua `POST /api/v1/desktop/import-batches` với bearer token có quyền `import:write`, mã lô và tối đa 100 dòng trong giới hạn 64 KiB. API xác định nền tảng từ kết nối của token và trả kết quả từng dòng.
 
 #### Scenario: Đồng bộ qua tài khoản kết nối
 
-- **WHEN** người vận hành chạy đồng bộ cho kết nối hợp lệ và API nguồn trả dữ liệu được phép đọc
-- **THEN** Electron gửi bài viết, bình luận và số liệu nhận được trong phạm vi nguồn cho phép và hiển thị kết quả của từng lô
+- **WHEN** ứng dụng bên ngoài gửi lô hợp lệ cho một kết nối đang hoạt động
+- **THEN** API nhập bài viết, bình luận và số liệu cho nền tảng của kết nối, rồi trả kết quả từng dòng
 
 #### Scenario: Gửi lại sau khi mất kết nối
 
@@ -91,11 +91,6 @@ Electron MUST dùng tài khoản kết nối được phép để đọc dữ li
 
 - **WHEN** một mã lô đã dùng được gửi lại với nội dung khác
 - **THEN** API báo xung đột và giữ kết quả của lô ban đầu
-
-#### Scenario: API nguồn từ chối truy cập
-
-- **WHEN** API nguồn báo thiếu quyền, hết hạn xác thực hoặc không cung cấp dữ liệu được yêu cầu
-- **THEN** Electron báo trạng thái lỗi theo nguồn và không tạo dữ liệu thay thế
 
 ### Requirement: Đối soát và cập nhật an toàn
 

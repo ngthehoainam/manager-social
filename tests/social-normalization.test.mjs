@@ -10,7 +10,7 @@ import {
 
 test('social source IDs stay as strings and groups belong to their platform', () => {
   assert.equal(normalizeSocialId('900719925474099312345'), '900719925474099312345');
-  assert.throws(() => normalizeSocialId(9007199254740993));
+  assert.throws(() => normalizeSocialId(Number.MAX_SAFE_INTEGER + 1));
   assert.notEqual(groupIdentity('facebook', 'group-1'), groupIdentity('other', 'group-1'));
   assert.equal(
     socialRecordSchema.parse({ type: 'post', externalPostId: '000123', sourceTimezone: 'Asia/Bangkok' }).externalPostId,

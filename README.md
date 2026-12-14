@@ -33,6 +33,37 @@ npm run check
 npm run build
 ```
 
+## Nhập dữ liệu mạng xã hội
+
+Trong console, quản trị viên tạo nền tảng tại **Cấu hình → Nền tảng**. Với CSV, mở trang nhập dữ liệu, chọn nền tảng và múi giờ nguồn, rồi xem trước trước khi xác nhận. Nhập bài viết trước bình luận để hệ thống đối chiếu ID bài cha. Có thể xem lại kết quả theo từng đợt trên trang nhập dữ liệu.
+
+Ứng dụng ElectronJS bên ngoài gửi dữ liệu bằng `POST /api/v1/desktop/import-batches` trên URL web của Manager Social. Tại **Cấu hình → Tài khoản kết nối**, tạo kết nối thử nghiệm cho nền tảng có mã `facebook` và cấp token chỉ có quyền `import:write`. Lưu token khi console hiển thị và gửi bằng header `Authorization: Bearer <token>`. Nếu đã chạy setup local trước đây, bổ sung `SOCIAL_SECRET_KEY` vào `api/.dev.vars` theo mẫu `api/.dev.vars.example`. Tạo khóa bằng `node -p "require('node:crypto').randomBytes(32).toString('hex')"` và giữ nguyên khóa để đọc được các bí mật đã lưu.
+
+Để cấu hình kết nối nguồn thử nghiệm local, chạy `npm run setup:local` để tạo `api/.dev.vars` với `SOCIAL_SECRET_KEY` ngẫu nhiên. Nếu file đã tồn tại, thêm khóa 64 ký tự hex theo `api/.dev.vars.example` và giữ nguyên khóa sau khi lưu bí mật, vì đổi khóa sẽ khiến bí mật đã mã hóa không thể giải mã. Khởi chạy API cùng web bằng `npm run dev`, tạo nền tảng `facebook`, rồi tạo tài khoản kết nối thử nghiệm với URL nguồn HTTP(S), phạm vi đọc `posts:read` hoặc `comments:read`, bí mật thử nghiệm và tên hiển thị. Bí mật được mã hóa bằng AES-GCM trước khi lưu trong D1. Trang cấu hình chỉ trả tên tham chiếu và trạng thái. API chỉ cấp bí mật cho ứng dụng ngoài repo sau khi bearer token hợp lệ có phạm vi `source:read` được gửi tới `POST /api/v1/desktop/connections/{id}/access`.
+
+Để chạy API nguồn fixture, mở terminal thứ hai và đặt `SOCIAL_FIXTURE_TOKEN` bằng đúng bí mật đã nhập cho kết nối, sau đó chạy `npm run social:source-fixture`. Ví dụ PowerShell là `$env:SOCIAL_FIXTURE_TOKEN = 'fixture-secret'; npm run social:source-fixture`. Server chỉ lắng nghe trên `127.0.0.1:9898` theo mặc định. Gửi `GET http://127.0.0.1:9898/v1/posts` hoặc `/v1/comments` với `Authorization: Bearer <SOCIAL_FIXTURE_TOKEN>`. Fixture trả JSON mẫu có ID, tác giả, thời gian và chỉ số. Có thể đổi cổng bằng `SOCIAL_FIXTURE_PORT`. Để đọc thử thủ công, gọi API cấp quyền `source:read` cho kết nối, dùng bí mật nhận được trong bearer header tới hai endpoint fixture và đối chiếu các bản ghi trả về. Dừng server bằng Ctrl+C.
+
+Gửi JSON với `Content-Type: application/json`, tối đa 100 dòng và 64 KiB mỗi yêu cầu. Nền tảng được xác định từ kết nối của token. Một lô bài viết tối thiểu có dạng sau.
+
+```json
+{
+  "clientBatchId": "sync-20261212-01",
+  "entries": [
+    {
+      "sourceRow": 1,
+      "record": {
+        "type": "post",
+        "externalPostId": "900719925474099312345",
+        "sourceTimezone": "Asia/Bangkok",
+        "content": "Bài viết mẫu"
+      }
+    }
+  ]
+}
+```
+
+Để nhập bình luận, gửi `type: "comment"`, `externalPostId`, `externalCommentId` và `sourceTimezone`. ID nguồn là chuỗi. Kiểm tra `data.rows` và `data.totals` ngay cả khi API trả `200`, vì một lô có thể chứa dòng lỗi. Khi thử lại, giữ nguyên mã lô, thứ tự và nội dung JSON của các dòng. API trả lại kết quả lô đã ghi, hoặc `409` nếu mã lô đã dùng cho nội dung khác.
+
 ## Cấu trúc thư mục
 
 - web/src/app chứa route đăng nhập, dashboard và tài khoản.

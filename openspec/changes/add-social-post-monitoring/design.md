@@ -8,7 +8,7 @@ Bộ dữ liệu chuyển đổi có hai tab bài và một tab bình luận. Đ
 
 ## Goals / Non-Goals
 
-Phạm vi thiết kế gồm console quản lý bài viết, hai đường nhập với chung mô hình dữ liệu, quản lý kết nối đọc nguồn và đối soát kết quả theo đợt. Lần đồng bộ đầu tiên do người vận hành khởi chạy từ Electron. Bản đầu dùng API nguồn thử nghiệm để kiểm chứng luồng từ đầu đến cuối và tích hợp nhà cung cấp thật sau khi xác nhận hợp đồng và quyền đọc.
+Phạm vi thiết kế gồm console quản lý bài viết, hai đường nhập với chung mô hình dữ liệu, quản lý kết nối đọc nguồn và đối soát kết quả theo đợt. Manager Social cung cấp API nhận lô từ ứng dụng ElectronJS do người dùng vận hành bên ngoài repo.
 
 ## Decisions
 
@@ -27,7 +27,7 @@ Dùng khóa của nền tảng để gộp bản ghi giữa nhiều file và lư
 
 Hồ sơ tác giả thuộc một nền tảng và có ID nội bộ. Tên hiển thị, ID nguồn, liên kết hồ sơ và ghi chú có thể rỗng. Bài viết và bình luận lưu liên kết tùy chọn đến hồ sơ, cùng dữ liệu tác giả nhận được từ nguồn. Đối chiếu ID nguồn trong không gian định danh do bộ kết nối xác nhận. Liên kết hồ sơ chuẩn hóa được dùng khi đủ căn cứ từ nguồn và không mâu thuẫn với ID. Tên hiển thị trùng chỉ là thông tin để người vận hành đối chiếu. Các thao tác xác nhận hoặc sửa liên kết lưu người thao tác, thời điểm và căn cứ.
 
-### 2. Một quy trình ghi dữ liệu cho CSV và Electron
+### 2. Một quy trình ghi dữ liệu cho CSV và API nhận lô
 
 1. **CSV:** đọc UTF-8, nhận dạng tiêu đề, xử lý dấu phẩy, dấu nháy và xuống dòng trong nội dung. Gửi từng phần dữ liệu qua bước xem trước với giới hạn theo byte. Server xác thực, chuẩn hóa, lưu bản xem trước đã lọc trường được phép và trả lỗi theo số dòng.
 2. **Xác nhận CSV:** server ghi từ đúng phiên xem trước và kiểm tra lại xung đột nếu dữ liệu đích đã thay đổi. Bản xem trước hết hạn có thể tạo lại từ file nguồn. Ưu tiên nhập các lô bài viết trước lô bình luận.
@@ -41,7 +41,7 @@ Hai đường nhập dùng cùng quy tắc liên kết tác giả. Nếu chỉ c
 - `super_admin` có phiên hợp lệ quản lý danh mục nền tảng, tài khoản kết nối, CSV, bài viết và hồ sơ tác giả trong MVP. Dùng cơ chế phân quyền hiện có để áp dụng nhất quán trên trang và API.
 - Cấu hình kết nối lưu bí mật dưới dạng mã hóa phía server, với khóa mã hóa thuộc môi trường Worker. Chỉ hiển thị trạng thái và tên tham chiếu trong console.
 - Electron được cấp thông tin xác thực riêng của Manager Social với quyền đọc kết nối và quyền nhập trong phạm vi được cấp. Endpoint `POST /api/v1/desktop/connections/:id/access` kiểm tra quyền trước khi cấp token nguồn ngắn hạn nếu nguồn hỗ trợ. Khi thu hồi kết nối, API chặn cấp quyền mới và dùng cơ chế thu hồi của nhà cung cấp nếu có.
-- Tiến trình chính của Electron thực hiện gọi API. Giao diện desktop chỉ nhận trạng thái và kết quả đã lọc. Địa chỉ API nguồn được giới hạn theo cấu hình của bộ kết nối đã được xác nhận.
+- Ứng dụng ElectronJS bên ngoài gọi API nhận lô với token có quyền `import:write`.
 - Web Worker chuyển tiếp các tài nguyên console cho phép và hai đường dẫn Electron cụ thể. Các thao tác web tiếp tục dùng phiên và kiểm tra `Origin`. Hai endpoint Electron dùng xác thực bearer theo phạm vi và giữ giới hạn body 64 KiB.
 
 ### 4. Điều hướng và bộ lọc
@@ -60,7 +60,7 @@ Hồ sơ tác giả truy vấn bài viết và bình luận theo liên kết tro
 ## Migration Plan
 
 1. Áp dụng migration bổ sung trên D1 local và kiểm tra các luồng tài khoản hiện có.
-2. Chạy ứng dụng web, API, CSV và Electron với dữ liệu thử, đối chiếu số dòng, khóa chống trùng và cây bình luận.
+2. Chạy web, API, nhập CSV và gửi lô thử qua HTTP, đối chiếu số dòng, khóa chống trùng và cây bình luận.
 3. Nhập thử bản sao có quyền sử dụng của từng tab theo thứ tự bài trước, bình luận sau. Đối chiếu 216 ID bài và 48 bình luận trong dữ liệu nguồn, xử lý xung đột trước khi công bố dữ liệu.
 4. Áp dụng migration và deploy API cùng web theo quy trình Cloudflare, rồi bật tài khoản kết nối đã được xác nhận và chạy lô nhỏ quan sát kết quả.
 5. Khi cần rollback, dừng nhập và kết nối Electron, khôi phục bản ứng dụng trước và giữ các bảng mới để đối soát.

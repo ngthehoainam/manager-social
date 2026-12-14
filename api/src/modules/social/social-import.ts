@@ -152,12 +152,22 @@ export async function reviewEntry(db: D1Database, platformId: string, entry: Imp
       if (record.metrics && Object.values(record.metrics).some((value) => value !== null && value !== undefined)) {
         const observed = normalizeSocialDate(record.observedAt, record.sourceTimezone);
         const previous = await db
-          .prepare(`SELECT interactions,likes,shares,comments_reported,views FROM social_observations WHERE post_id=? AND ${observed ? 'observed_at=?' : 'observed_at IS NULL'} ORDER BY imported_at DESC LIMIT 1`)
+          .prepare(
+            `SELECT interactions,likes,shares,comments_reported,views FROM social_observations WHERE post_id=? AND ${observed ? 'observed_at=?' : 'observed_at IS NULL'} ORDER BY imported_at DESC LIMIT 1`
+          )
           .bind(...(observed ? [existing.id, observed.value] : [existing.id]))
           .first<Record<string, number | null>>();
-        const values = Object.entries({ interactions: record.metrics.interactions, likes: record.metrics.likes, shares: record.metrics.shares, comments_reported: record.metrics.commentsReported, views: record.metrics.views });
-        sameMetrics = Boolean(previous) && values.every(([key, value]) => value === null || value === undefined || previous![key] === value);
-        if (previous && !sameMetrics) return { sourceRow: entry.sourceRow, status: 'conflict', reasonCode: 'METRIC_ORDER_CONFLICT', record };
+        const values = Object.entries({
+          interactions: record.metrics.interactions,
+          likes: record.metrics.likes,
+          shares: record.metrics.shares,
+          comments_reported: record.metrics.commentsReported,
+          views: record.metrics.views
+        });
+        sameMetrics =
+          Boolean(previous) && values.every(([key, value]) => value === null || value === undefined || previous![key] === value);
+        if (previous && !sameMetrics)
+          return { sourceRow: entry.sourceRow, status: 'conflict', reasonCode: 'METRIC_ORDER_CONFLICT', record };
       }
       const unchanged =
         (!record.content || record.content === existing.content) &&
@@ -197,14 +207,16 @@ export async function reviewEntry(db: D1Database, platformId: string, entry: Imp
   }
 }
 
-async function resultRow(db: D1Database, batchId: string, review: Review, preview: boolean): Promise<void> {
-  await db
+function resultRow(db: D1Database, batchId: string, review: Review, preview: boolean): D1PreparedStatement {
+  return db
     .prepare(
-      'INSERT OR REPLACE INTO social_import_rows(id,batch_id,source_row,record_type,status,reason_code,source_ref,normalized_json) VALUES (coalesce((SELECT id FROM social_import_rows WHERE batch_id=? AND source_row=?),?),?,?,?,?,?,?,?)'
+      `INSERT INTO social_import_rows(id,batch_id,source_row,record_type,status,reason_code,source_ref,normalized_json)
+       VALUES (?,?,?,?,?,?,?,?)
+       ON CONFLICT(batch_id,source_row) DO UPDATE SET status=excluded.status,reason_code=excluded.reason_code,
+       source_ref=excluded.source_ref,normalized_json=excluded.normalized_json
+       WHERE social_import_rows.normalized_json IS NOT NULL`
     )
     .bind(
-      batchId,
-      review.sourceRow,
       crypto.randomUUID(),
       batchId,
       review.sourceRow,
@@ -213,8 +225,7 @@ async function resultRow(db: D1Database, batchId: string, review: Review, previe
       review.reasonCode ?? null,
       review.record ? (review.record.type === 'post' ? review.record.externalPostId : review.record.externalCommentId) : null,
       preview && review.record ? JSON.stringify(review.record) : null
-    )
-    .run();
+    );
 }
 
 async function writeRecord(db: D1Database, platformId: string, batchId: string, review: Review): Promise<Review> {
@@ -266,23 +277,26 @@ async function writeRecord(db: D1Database, platformId: string, batchId: string, 
       statements.push(
         db
           .prepare(
-            'INSERT OR IGNORE INTO social_observations(id,post_id,batch_id,source_row,observed_at,observed_trusted,interactions,likes,shares,comments_reported,views) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+            `INSERT OR IGNORE INTO social_observations(id,post_id,batch_id,source_row,observed_at,observed_trusted,interactions,likes,shares,comments_reported,views)
+             SELECT ?,id,?,?,?,?,?,?,?,?,? FROM social_posts WHERE platform_id=? AND external_post_id=?`
           )
           .bind(
             crypto.randomUUID(),
-            id,
             batchId,
             review.sourceRow,
             observed?.value ?? null,
             Number(Boolean(observed)),
-              metrics.interactions ?? null,
+            metrics.interactions ?? null,
             metrics.likes ?? null,
             metrics.shares ?? null,
             metrics.commentsReported ?? null,
-            metrics.views ?? null
+            metrics.views ?? null,
+            platformId,
+            record.externalPostId
           )
       );
     }
+    statements.push(resultRow(db, batchId, { ...review, status: review.status === 'new' ? 'created' : 'updated' }, false));
     await db.batch(statements);
   } else {
     const post = await db
@@ -306,7 +320,7 @@ async function writeRecord(db: D1Database, platformId: string, batchId: string, 
       .first<{ id: string; author_id: string | null; author_link_confirmed: number }>();
     if (existing?.author_link_confirmed && resolvedAuthor && existing.author_id !== resolvedAuthor)
       return { ...review, status: 'conflict', reasonCode: 'AUTHOR_LINK_CONFLICT' };
-    await db
+    const statement = db
       .prepare(
         `INSERT INTO social_comments(id,platform_id,post_id,external_comment_id,parent_comment_id,parent_rule,source_url,content,published_at,published_precision,source_timezone,author_id,source_author_name,source_author_external_id,source_author_profile_url)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(post_id,external_comment_id) DO UPDATE SET
@@ -333,13 +347,13 @@ async function writeRecord(db: D1Database, platformId: string, batchId: string, 
         author?.displayName ?? null,
         author?.externalId ?? null,
         author?.profileUrl ?? null
-      )
-      .run();
+      );
+    await db.batch([statement, resultRow(db, batchId, { ...review, status: review.status === 'new' ? 'created' : 'updated' }, false)]);
   }
   return { ...review, status: review.status === 'new' ? 'created' : 'updated' };
 }
 
-async function finishBatch(db: D1Database, batchId: string): Promise<object> {
+async function batchResult(db: D1Database, batchId: string, completed = false): Promise<object> {
   const rows = (
     await db
       .prepare('SELECT source_row,record_type,status,reason_code,source_ref FROM social_import_rows WHERE batch_id=? ORDER BY source_row')
@@ -347,24 +361,23 @@ async function finishBatch(db: D1Database, batchId: string): Promise<object> {
       .all()
   ).results;
   const count = (status: string) => rows.filter((row) => row.status === status).length;
-  await db
-    .prepare(
-      `UPDATE social_import_batches SET status='completed',total_rows=?,created_rows=?,updated_rows=?,duplicate_rows=?,conflict_rows=?,error_rows=?,completed_at=unixepoch() WHERE id=?`
-    )
-    .bind(rows.length, count('created'), count('updated'), count('duplicate'), count('conflict'), count('error'), batchId)
-    .run();
-  return {
-    batchId,
-    rows,
-    totals: {
-      total: rows.length,
-      created: count('created'),
-      updated: count('updated'),
-      duplicate: count('duplicate'),
-      conflict: count('conflict'),
-      error: count('error')
-    }
+  const totals = {
+    total: rows.length,
+    created: count('created'),
+    updated: count('updated'),
+    duplicate: count('duplicate'),
+    conflict: count('conflict'),
+    error: count('error')
   };
+  if (!completed) {
+    await db
+      .prepare(
+        `UPDATE social_import_batches SET status='completed',total_rows=?,created_rows=?,updated_rows=?,duplicate_rows=?,conflict_rows=?,error_rows=?,completed_at=unixepoch() WHERE id=? AND status <> 'completed'`
+      )
+      .bind(totals.total, totals.created, totals.updated, totals.duplicate, totals.conflict, totals.error, batchId)
+      .run();
+  }
+  return { batchId, rows, totals };
 }
 
 export async function createPreview(db: D1Database, platformId: string, actorUserId: string, entries: ImportEntry[]): Promise<object> {
@@ -378,10 +391,10 @@ export async function createPreview(db: D1Database, platformId: string, actorUse
   const reviews: Review[] = [];
   for (const entry of entries) {
     const review = await reviewEntry(db, platformId, entry);
-    await resultRow(db, id, review, true);
+    await resultRow(db, id, review, true).run();
     reviews.push(review);
   }
-  return { batchId: id, rows: reviews.map(({ record: _record, ...row }) => row) };
+  return { batchId: id, rows: reviews.map(({ sourceRow, status, reasonCode }) => ({ sourceRow, status, reasonCode })) };
 }
 
 export async function confirmPreview(db: D1Database, batchId: string, actorUserId: string): Promise<object | null> {
@@ -390,7 +403,7 @@ export async function confirmPreview(db: D1Database, batchId: string, actorUserI
     .bind(batchId)
     .first<{ platform_id: string; status: string; expires_at: number | null; actor_user_id: string }>();
   if (!batch || batch.actor_user_id !== actorUserId) return null;
-  if (batch.status === 'completed') return finishBatch(db, batchId);
+  if (batch.status === 'completed') return batchResult(db, batchId, true);
   if (batch.status !== 'preview' || !batch.expires_at || batch.expires_at < Date.now() / 1000) throw new Error('PREVIEW_EXPIRED');
   const rows = (
     await db
@@ -402,9 +415,9 @@ export async function confirmPreview(db: D1Database, batchId: string, actorUserI
     if (!row.normalized_json) continue;
     const review = await reviewEntry(db, batch.platform_id, { sourceRow: row.source_row, record: JSON.parse(row.normalized_json) });
     const written = await writeRecord(db, batch.platform_id, batchId, review);
-    await resultRow(db, batchId, written, false);
+    if (written.status !== 'created' && written.status !== 'updated') await resultRow(db, batchId, written, false).run();
   }
-  return finishBatch(db, batchId);
+  return batchResult(db, batchId);
 }
 
 export async function importDesktopBatch(
@@ -423,6 +436,7 @@ export async function importDesktopBatch(
     .bind(connectionId, clientBatchId)
     .first<{ id: string; payload_hash: string; status: string }>();
   if (existing && existing.payload_hash !== digest) return { status: 409, data: { code: 'BATCH_CONFLICT' } };
+  if (existing?.status === 'completed') return { status: 200, data: await batchResult(db, existing.id, true) };
   const id = existing?.id ?? crypto.randomUUID();
   if (!existing) {
     try {
@@ -446,7 +460,7 @@ export async function importDesktopBatch(
     if (doneRows.has(entry.sourceRow)) continue;
     const review = await reviewEntry(db, platformId, entry);
     const written = await writeRecord(db, platformId, id, review);
-    await resultRow(db, id, written, false);
+    if (written.status !== 'created' && written.status !== 'updated') await resultRow(db, id, written, false).run();
   }
-  return { status: 200, data: await finishBatch(db, id) };
+  return { status: 200, data: await batchResult(db, id) };
 }

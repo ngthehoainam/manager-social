@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { app } from '../api/src/index.ts';
 import { hashPassword } from '../api/src/lib/password.ts';
+import { parseSocialCsv } from '../packages/shared/src/social-csv.ts';
 
 function d1(db) {
   function prepare(sql, values = []) {
@@ -89,9 +90,38 @@ test('social settings protect credentials and desktop grants enforce scope and r
     const admin = await login();
     const manager = await login('manager@test.local');
     assert.equal((await request('/social/platforms', { cookie: manager })).status, 403);
+    assert.equal((await request('/social/platforms')).status, 401);
+    assert.equal(
+      (await request('/social/platforms', { method: 'POST', cookie: admin, origin: null, body: { code: 'test', name: 'Test' } })).status,
+      403
+    );
+    assert.equal(
+      (await request('/social/platforms', { method: 'POST', cookie: admin, body: { code: 'test', name: 'x'.repeat(65536) } })).status,
+      413
+    );
     const platform = (
       await (await request('/social/platforms', { method: 'POST', cookie: admin, body: { code: 'facebook', name: 'Facebook' } })).json()
     ).data;
+    const unsupported = (
+      await (await request('/social/platforms', { method: 'POST', cookie: admin, body: { code: 'other', name: 'Other' } })).json()
+    ).data;
+    assert.equal(
+      (
+        await request('/social/connections', {
+          method: 'POST',
+          cookie: admin,
+          body: {
+            platformId: unsupported.id,
+            connectorType: 'fixture',
+            displayName: 'Unsupported',
+            sourceBaseUrl: 'http://127.0.0.1:9898',
+            allowedScopes: ['posts:read'],
+            secret: 'secret'
+          }
+        })
+      ).status,
+      400
+    );
     const connResponse = await request('/social/connections', {
       method: 'POST',
       cookie: admin,
@@ -117,6 +147,33 @@ test('social settings protect credentials and desktop grants enforce scope and r
         .get(connection.id)
         .encrypted_secret.includes('fixture-secret'),
       false
+    );
+    const updatedConnection = await request(`/social/connections/${connection.id}`, {
+      method: 'PATCH',
+      cookie: admin,
+      body: { displayName: 'Updated fixture', active: false }
+    });
+    assert.equal(updatedConnection.status, 200);
+    assert.equal((await updatedConnection.json()).data.active, false);
+    assert.equal(
+      (
+        await request('/social/desktop-grants', {
+          method: 'POST',
+          cookie: admin,
+          body: { connectionId: connection.id, scopes: ['source:read'], expiresAt: Math.floor(Date.now() / 1000) + 3600 }
+        })
+      ).status,
+      403
+    );
+    assert.equal(
+      (
+        await request(`/social/connections/${connection.id}`, {
+          method: 'PATCH',
+          cookie: admin,
+          body: { active: true }
+        })
+      ).status,
+      200
     );
     const grant = (
       await (
@@ -218,8 +275,13 @@ test('CSV preview and Electron import share post identity, retain follow state, 
     const body = { clientBatchId: 'sync-1', entries: [{ sourceRow: 1, record: updated }] };
     const imported = await request('/desktop/import-batches', { method: 'POST', token: grant.token, origin: null, body });
     assert.equal(imported.status, 200);
-    assert.equal((await imported.json()).data.totals.updated, 1);
-    assert.equal((await request('/desktop/import-batches', { method: 'POST', token: grant.token, origin: null, body })).status, 200);
+    const importResult = (await imported.json()).data;
+    assert.equal(importResult.totals.updated, 1);
+    db.prepare('UPDATE social_import_batches SET completed_at=1 WHERE id=?').run(importResult.batchId);
+    const retry = await request('/desktop/import-batches', { method: 'POST', token: grant.token, origin: null, body });
+    assert.equal(retry.status, 200);
+    assert.deepEqual((await retry.json()).data, importResult);
+    assert.equal(db.prepare('SELECT completed_at FROM social_import_batches WHERE id=?').get(importResult.batchId).completed_at, 1);
     assert.equal(
       (
         await request('/desktop/import-batches', {
@@ -238,6 +300,37 @@ test('CSV preview and Electron import share post identity, retain follow state, 
     assert.equal(result[0].notes, 'Track');
     assert.equal(db.prepare('SELECT count(*) AS n FROM social_posts').get().n, 1);
     assert.equal(db.prepare('SELECT count(*) AS n FROM social_observations').get().n, 2);
+
+    const comments = parseSocialCsv(
+      'ID bình luận,ID bài viết,Nội dung\nc1,900719925474099312345,Bình luận mẫu\nc2,missing,Bài chưa có\n',
+      'Asia/Bangkok'
+    );
+    const commentPreview = await request('/social/import-previews', {
+      method: 'POST',
+      cookie: admin,
+      body: { platformId: platform.id, entries: comments.entries }
+    });
+    assert.equal(commentPreview.status, 201);
+    const { batchId } = (await commentPreview.json()).data;
+    const commentImport = await request(`/social/import-previews/${batchId}/confirm`, { method: 'POST', cookie: admin });
+    assert.equal(commentImport.status, 200);
+    assert.deepEqual((await commentImport.json()).data.totals, {
+      total: 2,
+      created: 1,
+      updated: 0,
+      duplicate: 0,
+      conflict: 0,
+      error: 1
+    });
+    const history = await request(`/social/import-batches/${batchId}`, { cookie: admin });
+    assert.equal(history.status, 200);
+    assert.deepEqual(
+      (await history.json()).data.rows.map((row) => [row.source_row, row.status, row.reason_code]),
+      [
+        [2, 'created', null],
+        [3, 'error', 'POST_REFERENCE']
+      ]
+    );
   } finally {
     db.close();
   }

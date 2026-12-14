@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Cho phép quản trị viên đăng ký nền tảng và cấp cho Electron quyền đọc dữ liệu từ một tài khoản kết nối đã được phê duyệt.
+Cho phép quản trị viên đăng ký nền tảng và quản lý tài khoản kết nối nguồn cùng thông tin xác thực được bảo vệ.
 
 ## ADDED Requirements
 
@@ -27,7 +27,7 @@ Console MUST cho phép `super_admin` tạo, cập nhật và bật hoặc tắt 
 
 ### Requirement: Quản lý tài khoản kết nối
 
-Console MUST cho phép `super_admin` lưu tài khoản kết nối gắn với nền tảng, loại API nguồn, tên hiển thị và phạm vi được phép đọc. Hệ thống MUST cho phép cấp lại hoặc thu hồi kết nối.
+Console MUST cho phép `super_admin` lưu tài khoản kết nối gắn với nền tảng, loại API nguồn, tên hiển thị và phạm vi được phép đọc. Hệ thống MUST cho phép cập nhật hoặc thu hồi kết nối.
 
 #### Scenario: Lưu và xem lại tài khoản kết nối
 
@@ -38,20 +38,6 @@ Console MUST cho phép `super_admin` lưu tài khoản kết nối gắn với n
 
 - **WHEN** người dùng không có quyền quản trị mở màn hình hoặc gọi API cấu hình
 - **THEN** hệ thống từ chối yêu cầu mà không trả thông tin cấu hình hoặc thông tin xác thực
-
-### Requirement: Quyền đọc API nguồn cho Electron
-
-Hệ thống MUST cấp cho phiên Electron được ủy quyền quyền đọc giới hạn ở tài khoản kết nối, phạm vi và thời hạn được phép. Quyền đọc nguồn và quyền gửi dữ liệu vào Manager Social MUST được kiểm tra riêng.
-
-#### Scenario: Đọc nguồn bằng kết nối hợp lệ
-
-- **WHEN** phiên Electron đã được cấp quyền yêu cầu sử dụng một tài khoản kết nối đang hoạt động
-- **THEN** ứng dụng nhận thông tin truy cập giới hạn để gọi API nguồn và hiển thị kết quả kết nối cho người vận hành
-
-#### Scenario: Kết nối bị tắt, thu hồi hoặc hết hạn
-
-- **WHEN** Electron xin quyền truy cập qua kết nối không còn hiệu lực
-- **THEN** hệ thống từ chối cấp quyền mới và ứng dụng hiển thị trạng thái cần kết nối lại nếu phù hợp
 
 #### Scenario: Đọc cấu hình thông thường và nhận phản hồi lỗi
 
