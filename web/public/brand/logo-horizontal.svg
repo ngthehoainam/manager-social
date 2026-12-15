@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 490 128" fill="none"><g>
+  <defs>
+    <g id="person" fill="#0866FF"><circle cy="-3" r="3.2"/><path d="M-6 7c.4-4 2.6-6 6-6s5.6 2 6 6c-3.7 2-8.3 2-12 0Z"/></g>
+    <g id="node"><circle r="12" fill="#FFFFFF" stroke="#0866FF" stroke-width="3"/><use href="#person"/></g>
+  </defs>
+  <g stroke="#0866FF" stroke-width="3" fill="none">
+    <ellipse cx="64" cy="64" rx="53" ry="27" transform="rotate(34 64 64)"/>
+    <ellipse cx="64" cy="64" rx="53" ry="27" transform="rotate(-34 64 64)"/>
+    <ellipse cx="64" cy="64" rx="25" ry="52"/>
+  </g>
+  <g>
+    <use href="#node" x="64" y="13"/><use href="#node" x="22" y="38"/>
+    <use href="#node" x="106" y="38"/><use href="#node" x="22" y="90"/>
+    <use href="#node" x="106" y="90"/><use href="#node" x="64" y="115"/>
+  </g>
+  <circle cx="64" cy="64" r="29" fill="#FFFFFF" stroke="#0866FF" stroke-width="3.5"/>
+  <circle cx="64" cy="54" r="10" fill="#0866FF"/>
+  <path d="M43 82c1-13 8-19 21-19s20 6 21 19c-12 6-30 6-42 0Z" fill="#0866FF"/>
+</g><text x="150" y="77" fill="#1C1E21" font-family="Inter,Arial,sans-serif" font-size="36" font-weight="700">Manager Social</text></svg>

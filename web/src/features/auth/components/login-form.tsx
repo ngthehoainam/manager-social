@@ -45,7 +45,7 @@ export function LoginForm() {
       <div className="login-layout">
         <section className="login-brand-panel" aria-label={t('common.club')}>
           <div className="login-brand-heading">
-            <BrandLogo variant="badge" />
+            <BrandLogo variant="badge" inverse />
           </div>
           <div className="login-brand-copy">
             <h2>{t('ui.loginBrandTitle')}</h2>

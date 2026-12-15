@@ -32,7 +32,7 @@ export function ForcedPasswordChange({ email }: { email: string }) {
       <div className="login-layout">
         <section className="login-brand-panel" aria-label={t('common.club')}>
           <div className="login-brand-heading">
-            <BrandLogo variant="badge" />
+            <BrandLogo variant="badge" inverse />
             <span>{t('common.management')}</span>
           </div>
           <div className="login-brand-copy">

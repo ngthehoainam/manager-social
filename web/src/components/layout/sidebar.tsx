@@ -13,7 +13,7 @@ export function SidebarContent({ role, onNavigate }: { role: Role; onNavigate?: 
       <Link href="/" className="brand" onClick={onNavigate}>
         <BrandLogo />
         <span>
-          Quản lý thông tin<small>TRÊN CÁC NỀN TẢNG</small>
+          Manager Social<small>QUẢN LÝ THÔNG TIN TRÊN CÁC NỀN TẢNG</small>
         </span>
       </Link>
       <nav aria-label={t('ui.navigation')} className="sidebar-nav">
@@ -23,7 +23,9 @@ export function SidebarContent({ role, onNavigate }: { role: Role; onNavigate?: 
             const active = path === href || (href !== '/' && path.startsWith(`${href}/`));
             return (
               <div key={key}>
-                {group && (index === 0 || items[index - 1]?.group !== group) && <div className="nav-group-title">{t(`nav.${group}Group`)}</div>}
+                {group && (index === 0 || items[index - 1]?.group !== group) && (
+                  <div className="nav-group-title">{t(`nav.${group}Group`)}</div>
+                )}
                 <Link
                   href={href}
                   onClick={onNavigate}

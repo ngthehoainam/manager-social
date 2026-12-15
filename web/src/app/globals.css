@@ -48,11 +48,13 @@ button:disabled {
   padding: 12px 18px;
   border-radius: 8px;
   background: var(--primary);
-  color: white;
+  color: var(--primary-foreground);
   transform: translateY(-150%);
 }
 .skip-link:focus {
   transform: translateY(0);
+  outline: 2px solid var(--primary-foreground);
+  outline-offset: 2px;
 }
 
 /* Workspace shell */
@@ -135,11 +137,17 @@ button:disabled {
 }
 .nav-link:hover {
   background: var(--surface-hover);
-  color: var(--primary);
+  color: var(--accent-foreground);
+}
+.nav-link:focus-visible,
+.brand:focus-visible,
+.social-pagination a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .nav-link.active {
   background: var(--accent);
-  color: var(--primary);
+  color: var(--accent-foreground);
   font-weight: 650;
   box-shadow: inset 3px 0 var(--primary);
 }
@@ -175,18 +183,23 @@ button:disabled {
 .social-form textarea {
   width: 100%;
   min-height: 38px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--card);
   color: var(--foreground);
   padding: 7px 10px;
+}
+.social-filters :is(input, select):focus-visible,
+.social-form :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .social-filters button,
 .social-form button,
 .social-card button {
   min-height: 36px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
+  border-radius: 8px;
+  border: 1px solid var(--input);
   padding: 6px 12px;
   cursor: pointer;
 }
@@ -218,6 +231,19 @@ button:disabled {
 .social-pagination {
   justify-content: flex-start;
   padding: 16px 0;
+}
+.social-pagination a {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--accent-foreground);
+  padding: 6px 12px;
+}
+.social-pagination a:hover {
+  background: var(--accent);
 }
 .social-detail h1 {
   font-size: 1.7rem;
@@ -266,9 +292,25 @@ button:disabled {
   gap: 16px;
   height: 76px;
   padding: 0 36px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--primary-active);
   background: var(--topbar-background);
-  backdrop-filter: blur(16px);
+  color: var(--primary-foreground);
+}
+.topbar .topbar-heading > span,
+.topbar .account-name small,
+.topbar .account-chevron {
+  color: var(--primary-muted);
+}
+.topbar [data-slot='button'] {
+  color: var(--primary-foreground);
+}
+.topbar [data-slot='button']:hover {
+  background: var(--primary-hover);
+  color: var(--primary-foreground);
+}
+.topbar [data-slot='button']:focus-visible {
+  outline: 2px solid var(--primary-foreground);
+  outline-offset: 2px;
 }
 .topbar-context,
 .topbar-actions {
@@ -489,17 +531,17 @@ button:disabled {
 .status-success {
   border-color: var(--success-outline);
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .status-warning {
   border-color: var(--warning-outline);
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .status-info {
   border-color: var(--border);
   background: var(--accent);
-  color: var(--primary);
+  color: var(--accent-foreground);
 }
 .status-neutral {
   border-color: var(--border);
@@ -678,22 +720,8 @@ button:disabled {
   gap: 24px;
   overflow: hidden;
   padding: 44px;
-  background: linear-gradient(155deg, #ecf8ff, var(--brand-panel) 58%, #c7eaff);
+  background: var(--brand-panel);
   color: var(--brand-panel-foreground);
-}
-.login-brand-panel::after {
-  position: absolute;
-  right: -160px;
-  bottom: -260px;
-  width: 600px;
-  height: 600px;
-  border: 1px solid #fff9;
-  border-radius: 50%;
-  content: '';
-  pointer-events: none;
-  box-shadow:
-    0 0 0 70px #fff3,
-    0 0 0 140px #fff2;
 }
 .login-brand-heading {
   z-index: 1;
@@ -712,7 +740,7 @@ button:disabled {
   z-index: 1;
 }
 .login-brand-copy .eyebrow {
-  color: var(--primary);
+  color: var(--primary-muted);
 }
 .login-brand-copy h2 {
   max-width: 370px;
