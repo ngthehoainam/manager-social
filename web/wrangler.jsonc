@@ -15,7 +15,7 @@
       "name": "manager-social-web",
       "services": [
         { "binding": "API", "service": "manager-social-api" },
-        { "binding": "WORKER_SELF_REFERENCE", "service": "manager-social-web" }
+        { "binding": "WORKER_SELF_REFERENCE", "service": "manager-social" }
       ],
       "assets": { "binding": "ASSETS", "directory": ".open-next/assets" }
     }
