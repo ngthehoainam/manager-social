@@ -2,7 +2,7 @@
 import { useId, useState } from 'react';
 import { ArrowRight, Check, Circle, Eye, EyeOff, LoaderCircle, Save } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { changePasswordSchema } from '@tamviet/shared';
+import { changePasswordSchema } from '@manager-social/shared';
 import { changePassword } from '../auth.api';
 import { passwordErrorKey } from '@/lib/client/errors';
 import type { UiErrorKey } from '@/lib/client/errors';

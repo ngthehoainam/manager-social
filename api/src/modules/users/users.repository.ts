@@ -1,4 +1,4 @@
-import type { UserDto } from '@tamviet/shared';
+import type { UserDto } from '@manager-social/shared';
 import { auditStatement } from '../../db/audit';
 import type { AuditEvent } from '../../db/audit';
 import { matchesDatabaseError, RepositoryConflictError } from '../../db/errors';

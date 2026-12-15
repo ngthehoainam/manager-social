@@ -1,4 +1,4 @@
-import type { CurrentUser } from '@tamviet/shared';
+import type { CurrentUser } from '@manager-social/shared';
 import type { ReactNode } from 'react';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';

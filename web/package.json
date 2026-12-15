@@ -1,5 +1,5 @@
 {
-  "name": "@tamviet/web",
+  "name": "@manager-social/web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.15",
-    "@tamviet/shared": "*",
+    "@manager-social/shared": "*",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.66.0",

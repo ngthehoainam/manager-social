@@ -4,6 +4,10 @@ import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import { auth } from './modules/auth/auth.routes';
 import { users } from './modules/users/users.routes';
+import { socialSettings, sourceAccess, authorizeDesktop } from './modules/social/social-settings.routes';
+import { socialContent } from './modules/social/social-content.routes';
+import { socialImport, desktopBatchSchema } from './modules/social/social-import.routes';
+import { importDesktopBatch } from './modules/social/social-import';
 import { createServices } from './services';
 import { AppError } from './lib/errors';
 import type { AppErrorCode } from './lib/errors';
@@ -32,18 +36,51 @@ app.use(
   })
 );
 app.use('/api/*', async (c, next) => {
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && c.req.header('Origin') !== c.env.WEB_ORIGIN) {
+  const desktop =
+    c.req.method === 'POST' &&
+    (/^\/api\/v1\/desktop\/connections\/[^/]+\/access$/.test(c.req.path) || c.req.path === '/api/v1/desktop/import-batches');
+  if (!desktop && !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && c.req.header('Origin') !== c.env.WEB_ORIGIN) {
     throw new HTTPException(403, { message: 'Untrusted request origin' });
   }
   await next();
 });
-app.get('/health', (c) => c.json({ data: { status: 'ok', service: 'tamviet-api' } }));
+app.get('/health', (c) => c.json({ data: { status: 'ok', service: 'manager-social-api' } }));
 app.use('/api/v1/*', async (c, next) => {
   c.set('services', createServices(c.env.DB, c.env.JWT_SECRET));
   await next();
 });
 app.route('/api/v1/auth', auth);
 app.route('/api/v1/users', users);
+app.route('/api/v1/social', socialSettings);
+app.route('/api/v1/social', socialContent);
+app.route('/api/v1/social', socialImport);
+app.post('/api/v1/desktop/connections/:id/access', async (c) => {
+  const result = await sourceAccess(c, c.req.param('id'));
+  if (result.status !== 200)
+    return c.json(
+      { error: { code: result.status === 401 ? 'AUTH_REQUIRED' : 'FORBIDDEN', message: 'Desktop access unavailable' } },
+      result.status
+    );
+  return c.json({ data: result.data });
+});
+app.post('/api/v1/desktop/import-batches', async (c) => {
+  const result = await authorizeDesktop(c, 'import:write');
+  if (result.status !== 200)
+    return c.json(
+      { error: { code: result.status === 401 ? 'AUTH_REQUIRED' : 'FORBIDDEN', message: 'Desktop import unavailable' } },
+      result.status
+    );
+  const input = desktopBatchSchema.safeParse(await c.req.json().catch(() => null));
+  if (!input.success) return c.json({ error: { code: 'INVALID_REQUEST', message: 'Invalid import batch' } }, 400);
+  const imported = await importDesktopBatch(
+    c.env.DB,
+    result.connection.connection_id,
+    result.connection.platform_id,
+    input.data.clientBatchId,
+    input.data.entries
+  );
+  return c.json({ data: imported.data }, imported.status as 200 | 409);
+});
 app.notFound((c) => c.json({ error: { code: 'NOT_FOUND', message: 'Route not found', requestId: c.get('requestId') } }, 404));
 const errorStatuses = {
   AUTH_REQUIRED: 401,

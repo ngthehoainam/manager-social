@@ -1,4 +1,4 @@
-import type { CreateUserInput, TemporaryPasswordResult, UpdateUserInput, UserDto } from '@tamviet/shared';
+import type { CreateUserInput, TemporaryPasswordResult, UpdateUserInput, UserDto } from '@manager-social/shared';
 import { assertSuperAdmin } from '../../lib/access';
 import type { WriteContext } from '../../lib/access';
 import { AppError } from '../../lib/errors';

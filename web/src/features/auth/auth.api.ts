@@ -1,4 +1,4 @@
-import type { ApiResponse } from '@tamviet/shared';
+import type { ApiResponse } from '@manager-social/shared';
 import { api } from '../../lib/client/api';
 import type { ChangePasswordInput, LoginCredentials, LoginResult } from './auth.types';
 

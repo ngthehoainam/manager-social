@@ -6,17 +6,7 @@ function flatten(value, prefix = '') {
     typeof item === 'object' ? flatten(item, `${prefix}${key}.`) : [[`${prefix}${key}`, item]]
   );
 }
-test('Vietnamese and English dictionaries have identical keys and interpolation variables', () => {
+test('Vietnamese dictionary is the only configured interface language', () => {
   const vi = new Map(flatten(JSON.parse(readFileSync(new URL('../web/messages/vi.json', import.meta.url), 'utf8'))));
-  const en = new Map(flatten(JSON.parse(readFileSync(new URL('../web/messages/en.json', import.meta.url), 'utf8'))));
-  assert.deepEqual([...vi.keys()].sort(), [...en.keys()].sort());
-  for (const [key, value] of vi)
-    assert.deepEqual(
-      value.match(/\{\w+\}/g)?.sort(),
-      en
-        .get(key)
-        .match(/\{\w+\}/g)
-        ?.sort(),
-      key
-    );
+  assert.ok(vi.size > 0);
 });

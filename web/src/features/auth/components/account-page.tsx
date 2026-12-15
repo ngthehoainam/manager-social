@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import type { CurrentUser } from '@tamviet/shared';
+import type { CurrentUser } from '@manager-social/shared';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ChangePasswordForm } from './change-password-form';

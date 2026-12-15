@@ -1,4 +1,4 @@
-import type { ChangePasswordInput, CurrentUser, LoginInput } from '@tamviet/shared';
+import type { ChangePasswordInput, CurrentUser, LoginInput } from '@manager-social/shared';
 import { sign, verify } from 'hono/jwt';
 import { hashPassword, verifyPassword } from '../../lib/password';
 import { AppError } from '../../lib/errors';
@@ -32,7 +32,7 @@ export function createAuthService(repository: AuthRepository, jwtSecret: string)
       const sessionId = crypto.randomUUID();
       const expiresAt = now + sessionLifetimeSeconds;
       const token = await sign(
-        { sub: user.id, jti: sessionId, iat: now, exp: expiresAt, iss: 'tamviet-api', aud: 'tamviet-web' },
+        { sub: user.id, jti: sessionId, iat: now, exp: expiresAt, iss: 'manager-social-api', aud: 'manager-social-web' },
         jwtSecret,
         'HS256'
       );
@@ -46,8 +46,8 @@ export function createAuthService(repository: AuthRepository, jwtSecret: string)
       try {
         const payload = await verify(token, jwtSecret, 'HS256');
         if (
-          payload.iss !== 'tamviet-api' ||
-          payload.aud !== 'tamviet-web' ||
+          payload.iss !== 'manager-social-api' ||
+          payload.aud !== 'manager-social-web' ||
           typeof payload.jti !== 'string' ||
           typeof payload.sub !== 'string' ||
           typeof payload.exp !== 'number'

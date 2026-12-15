@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
-import { loginSchema } from '@tamviet/shared';
+import { loginSchema } from '@manager-social/shared';
 import { login } from '../auth.api';
 import { loginErrorKey } from '@/lib/client/errors';
 import type { UiErrorKey } from '@/lib/client/errors';
@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormField, Input } from '@/components/ui/form-field';
 import { ErrorNotice } from '@/components/ui/feedback';
-import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { BrandLogo } from '@/components/ui/brand-logo';
 
 export function LoginForm() {
@@ -46,31 +45,20 @@ export function LoginForm() {
       <div className="login-layout">
         <section className="login-brand-panel" aria-label={t('common.club')}>
           <div className="login-brand-heading">
-            <BrandLogo variant="badge" />
-            <span>
-              Tâm Việt<small>TAEKWONDO CLUB</small>
-            </span>
+            <BrandLogo variant="badge" inverse />
           </div>
           <div className="login-brand-copy">
-            <p className="eyebrow">{t('ui.loginEyebrow')}</p>
             <h2>{t('ui.loginBrandTitle')}</h2>
             <p>{t('ui.loginBrandText')}</p>
           </div>
-          <div className="login-brand-footer">
-            <span className="brand-rule" />
-            {t('common.club')}
-          </div>
         </section>
         <div className="login-form-column">
-          <div className="login-languages">
-            <LanguageSwitcher />
-          </div>
           <Card className="login-card border-0 shadow-none">
             <div className="login-mobile-brand">
               <BrandLogo variant="badge" />
+              <span>{t('common.management')}</span>
             </div>
             <div>
-              <p className="eyebrow">{t('ui.loginEyebrow')}</p>
               <h1>{t('login.title')}</h1>
               <p className="muted">{t('login.subtitle')}</p>
             </div>
@@ -123,7 +111,6 @@ export function LoginForm() {
               {t('ui.secureLogin')}
             </p>
           </Card>
-          <p className="login-footer">{t('login.footer')}</p>
         </div>
       </div>
     </main>

@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import { LoaderCircle, Save } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { createUserSchema, updateUserSchema } from '@tamviet/shared';
-import type { Role } from '@tamviet/shared';
+import { createUserSchema, updateUserSchema } from '@manager-social/shared';
+import type { Role } from '@manager-social/shared';
 import type { User } from '../users.types';
 import { Button } from '@/components/ui/button';
 import { FormField, Input } from '@/components/ui/form-field';

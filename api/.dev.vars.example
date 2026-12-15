@@ -1,2 +1,7 @@
 # Generate a local secret with npm run setup:local.
 JWT_SECRET=replace-with-at-least-32-random-characters
+SOCIAL_SECRET_KEY=replace-with-64-hex-characters
+
+# Optional: Google Drive export. Use a folder in a Google Workspace Shared Drive.
+# GOOGLE_DRIVE_FOLDER_ID=folder-id
+# GOOGLE_SERVICE_ACCOUNT_JSON='{"client_email":"service-account@example.iam.gserviceaccount.com","private_key":"-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"}'
