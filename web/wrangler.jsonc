@@ -1,21 +1,21 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "tamviet-web",
+  "name": "manager-social-web",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-02",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "binding": "ASSETS", "directory": ".open-next/assets" },
   "services": [
-    { "binding": "API", "service": "tamviet-api" },
-    { "binding": "WORKER_SELF_REFERENCE", "service": "tamviet-web" }
+    { "binding": "API", "service": "manager-social-api" },
+    { "binding": "WORKER_SELF_REFERENCE", "service": "manager-social-web" }
   ],
   "observability": { "enabled": true, "redact_query_string": true, "head_sampling_rate": 1 },
   "env": {
     "production": {
-      "name": "tamviet-web",
+      "name": "manager-social-web",
       "services": [
-        { "binding": "API", "service": "tamviet-api" },
-        { "binding": "WORKER_SELF_REFERENCE", "service": "tamviet-web" }
+        { "binding": "API", "service": "manager-social-api" },
+        { "binding": "WORKER_SELF_REFERENCE", "service": "manager-social-web" }
       ],
       "assets": { "binding": "ASSETS", "directory": ".open-next/assets" }
     }
