@@ -1,6 +1,5 @@
 // OpenNext supports Edge middleware. Keep this filename until its Node proxy support is enabled.
 import { NextResponse, type NextRequest } from 'next/server';
-import { routing } from './i18n/routing';
 export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname === '/en' || pathname.startsWith('/en/')) {

@@ -51,14 +51,22 @@ export async function PostsList({ followed, filters }: { followed: boolean; filt
             {t('platform')}
             <NativeSelect name="platformId" defaultValue={filters.platformId ?? ''}>
               <NativeSelectOption value="">{t('all')}</NativeSelectOption>
-              {platforms.map((item) => <NativeSelectOption value={item.id} key={item.id}>{item.name}</NativeSelectOption>)}
+              {platforms.map((item) => (
+                <NativeSelectOption value={item.id} key={item.id}>
+                  {item.name}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
           </label>
           <label className="grid min-w-0 gap-1.5 text-sm font-medium">
             {t('group')}
             <NativeSelect name="groupId" defaultValue={filters.groupId ?? ''}>
               <NativeSelectOption value="">{t('all')}</NativeSelectOption>
-              {groups.map((item) => <NativeSelectOption value={item.id} key={item.id}>{item.name}</NativeSelectOption>)}
+              {groups.map((item) => (
+                <NativeSelectOption value={item.id} key={item.id}>
+                  {item.name}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
           </label>
           <label className="grid min-w-0 gap-1.5 text-sm font-medium">
@@ -70,14 +78,23 @@ export async function PostsList({ followed, filters }: { followed: boolean; filt
             <Input name="to" type="date" defaultValue={filters.to ?? ''} />
           </label>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit"><ListFilter />{t('filter')}</Button>
-            {hasFilters && <Button variant="ghost" asChild><Link href={listHref}>{t('clearFilters')}</Link></Button>}
+            <Button type="submit">
+              <ListFilter />
+              {t('filter')}
+            </Button>
+            {hasFilters && (
+              <Button variant="ghost" asChild>
+                <Link href={listHref}>{t('clearFilters')}</Link>
+              </Button>
+            )}
           </div>
         </form>
       </Card>
       {result.items.length === 0 ? (
         <Card className="items-center gap-3 px-6 py-12 text-center">
-          <div className="rounded-xl bg-accent p-3 text-primary"><FileText aria-hidden="true" /></div>
+          <div className="rounded-xl bg-accent p-3 text-primary">
+            <FileText aria-hidden="true" />
+          </div>
           <h2 className="font-semibold">{t(hasFilters ? 'noMatchingPosts' : followed ? 'noFollowedPosts' : 'noPosts')}</h2>
           {!hasFilters && (
             <Button variant="outline" asChild>
@@ -99,7 +116,9 @@ export async function PostsList({ followed, filters }: { followed: boolean; filt
                     {post.group_name && <span>{post.group_name}</span>}
                     {post.published_at && (
                       <time dateTime={post.published_at}>
-                        {post.published_precision === 'date' ? post.published_at : new Date(post.published_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+                        {post.published_precision === 'date'
+                          ? post.published_at
+                          : new Date(post.published_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
                       </time>
                     )}
                   </div>
@@ -111,9 +130,15 @@ export async function PostsList({ followed, filters }: { followed: boolean; filt
                   </Link>
                 </h2>
                 <div className="flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-sm text-muted-foreground">
-                  <span>{t('interactions')}: {post.interactions ?? t('unknown')}</span>
-                  <span>{t('sourceComments')}: {post.comments_reported ?? t('unknown')}</span>
-                  <span>{t('importedComments')}: {post.comments_imported}</span>
+                  <span>
+                    {t('interactions')}: {post.interactions ?? t('unknown')}
+                  </span>
+                  <span>
+                    {t('sourceComments')}: {post.comments_reported ?? t('unknown')}
+                  </span>
+                  <span>
+                    {t('importedComments')}: {post.comments_imported}
+                  </span>
                   {post.author_id && (
                     <Link className="text-primary hover:underline" href={`/authors/${post.author_id}`}>
                       {post.author_name || post.source_author_name || t('author')}
@@ -127,9 +152,17 @@ export async function PostsList({ followed, filters }: { followed: boolean; filt
       )}
       {(canGoBack || canGoForward) && (
         <nav aria-label={t('postPagination')} className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-          {canGoBack && <Button variant="outline" asChild><Link href={pageHref(result.page - 1)}>{t('previous')}</Link></Button>}
+          {canGoBack && (
+            <Button variant="outline" asChild>
+              <Link href={pageHref(result.page - 1)}>{t('previous')}</Link>
+            </Button>
+          )}
           <span>{t('pageNumber', { page: result.page })}</span>
-          {canGoForward && <Button variant="outline" asChild><Link href={pageHref(result.page + 1)}>{t('next')}</Link></Button>}
+          {canGoForward && (
+            <Button variant="outline" asChild>
+              <Link href={pageHref(result.page + 1)}>{t('next')}</Link>
+            </Button>
+          )}
         </nav>
       )}
     </>

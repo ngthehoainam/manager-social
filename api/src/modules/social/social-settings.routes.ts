@@ -93,9 +93,19 @@ socialSettings.patch('/platforms/:id', zValidator('json', platformSchema.partial
     return c.json({ error: { code: 'CONFLICT', message: 'Platform code already exists' } }, 409);
   const enabled = input.active ?? Boolean(old.active);
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE social_platforms SET code=?,name=?,active=?,updated_at=unixepoch() WHERE id=?')
-      .bind(input.code ?? old.code, input.name ?? old.name, Number(enabled), old.id),
-    ...(!enabled ? [c.env.DB.prepare('UPDATE social_desktop_grants SET revoked_at=unixepoch() WHERE connection_id IN (SELECT id FROM social_connections WHERE platform_id=?) AND revoked_at IS NULL').bind(old.id)] : [])
+    c.env.DB.prepare('UPDATE social_platforms SET code=?,name=?,active=?,updated_at=unixepoch() WHERE id=?').bind(
+      input.code ?? old.code,
+      input.name ?? old.name,
+      Number(enabled),
+      old.id
+    ),
+    ...(!enabled
+      ? [
+          c.env.DB.prepare(
+            'UPDATE social_desktop_grants SET revoked_at=unixepoch() WHERE connection_id IN (SELECT id FROM social_connections WHERE platform_id=?) AND revoked_at IS NULL'
+          ).bind(old.id)
+        ]
+      : [])
   ]);
   return c.json({ data: await c.env.DB.prepare('SELECT * FROM social_platforms WHERE id=?').bind(old.id).first<Platform>() });
 });
@@ -114,7 +124,8 @@ socialSettings.post('/connections', zValidator('json', connectionSchema, validat
     .bind(input.platformId)
     .first<{ active: number; code: string }>();
   if (!platform?.active) return c.json({ error: { code: 'FORBIDDEN', message: 'Platform is unavailable' } }, 403);
-  if (platform.code !== 'facebook') return c.json({ error: { code: 'UNSUPPORTED_CONNECTOR', message: 'API sync is not supported for this platform' } }, 400);
+  if (platform.code !== 'facebook')
+    return c.json({ error: { code: 'UNSUPPORTED_CONNECTOR', message: 'API sync is not supported for this platform' } }, 400);
   if (!c.env.SOCIAL_SECRET_KEY) return c.json({ error: { code: 'NOT_CONFIGURED', message: 'Social encryption is not configured' } }, 503);
   const secret = await encryptSecret(input.secret, c.env.SOCIAL_SECRET_KEY);
   const id = crypto.randomUUID();
@@ -148,9 +159,12 @@ socialSettings.patch('/connections/:id', zValidator('json', connectionSchema.par
   if (old.revoked_at) return c.json({ error: { code: 'FORBIDDEN', message: 'Connection is revoked' } }, 403);
   const input = c.req.valid('json');
   const platformId = input.platformId ?? old.platform_id;
-  const platform = await c.env.DB.prepare('SELECT active,code FROM social_platforms WHERE id=?').bind(platformId).first<{ active: number; code: string }>();
+  const platform = await c.env.DB.prepare('SELECT active,code FROM social_platforms WHERE id=?')
+    .bind(platformId)
+    .first<{ active: number; code: string }>();
   if (!platform?.active) return c.json({ error: { code: 'FORBIDDEN', message: 'Platform is unavailable' } }, 403);
-  if (platform.code !== 'facebook') return c.json({ error: { code: 'UNSUPPORTED_CONNECTOR', message: 'API sync is not supported for this platform' } }, 400);
+  if (platform.code !== 'facebook')
+    return c.json({ error: { code: 'UNSUPPORTED_CONNECTOR', message: 'API sync is not supported for this platform' } }, 400);
   if (input.secret && !c.env.SOCIAL_SECRET_KEY)
     return c.json({ error: { code: 'NOT_CONFIGURED', message: 'Social encryption is not configured' } }, 503);
   const encrypted = input.secret
@@ -158,8 +172,9 @@ socialSettings.patch('/connections/:id', zValidator('json', connectionSchema.par
     : { ciphertext: old.encrypted_secret, nonce: old.secret_nonce };
   const enabled = input.active ?? Boolean(old.active);
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE social_connections SET platform_id=?,connector_type=?,display_name=?,source_base_url=?,allowed_scopes=?,encrypted_secret=?,secret_nonce=?,secret_label=?,expires_at=?,active=?,updated_at=unixepoch() WHERE id=?')
-      .bind(
+    c.env.DB.prepare(
+      'UPDATE social_connections SET platform_id=?,connector_type=?,display_name=?,source_base_url=?,allowed_scopes=?,encrypted_secret=?,secret_nonce=?,secret_label=?,expires_at=?,active=?,updated_at=unixepoch() WHERE id=?'
+    ).bind(
       platformId,
       input.connectorType ?? old.connector_type,
       input.displayName ?? old.display_name,
@@ -172,7 +187,13 @@ socialSettings.patch('/connections/:id', zValidator('json', connectionSchema.par
       Number(enabled),
       old.id
     ),
-    ...(!enabled ? [c.env.DB.prepare('UPDATE social_desktop_grants SET revoked_at=unixepoch() WHERE connection_id=? AND revoked_at IS NULL').bind(old.id)] : [])
+    ...(!enabled
+      ? [
+          c.env.DB.prepare('UPDATE social_desktop_grants SET revoked_at=unixepoch() WHERE connection_id=? AND revoked_at IS NULL').bind(
+            old.id
+          )
+        ]
+      : [])
   ]);
   const row = await c.env.DB.prepare(
     'SELECT id,platform_id,connector_type,display_name,source_base_url,allowed_scopes,secret_label,expires_at,active,revoked_at,created_at,updated_at FROM social_connections WHERE id=?'

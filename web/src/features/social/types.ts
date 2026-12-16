@@ -44,8 +44,18 @@ export interface SocialAuthor {
   notes: string | null;
   identity_evidence: string | null;
 }
-export interface SocialPlatform { id: string; code: string; name: string; active: number }
-export interface SocialGroup { id: string; platform_id: string; external_id: string | null; name: string }
+export interface SocialPlatform {
+  id: string;
+  code: string;
+  name: string;
+  active: number;
+}
+export interface SocialGroup {
+  id: string;
+  platform_id: string;
+  external_id: string | null;
+  name: string;
+}
 export interface SocialConnection {
   id: string;
   platformId: string;
@@ -58,4 +68,9 @@ export interface SocialConnection {
   active: boolean;
   revokedAt: number | null;
 }
-export interface PageResult<T> { items: T[]; total: number; page: number; pageSize: number }
+export interface PageResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}

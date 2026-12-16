@@ -22,5 +22,12 @@ export function FollowButton({ id, followed }: { id: string; followed: boolean }
       setPending(false);
     }
   }
-  return <span><Button variant="outline" size="sm" disabled={pending} onClick={() => void toggle()}>{t(followed ? 'unfollow' : 'follow')}</Button>{error && <small role="alert">{t('error')}</small>}</span>;
+  return (
+    <span>
+      <Button variant="outline" size="sm" disabled={pending} onClick={() => void toggle()}>
+        {t(followed ? 'unfollow' : 'follow')}
+      </Button>
+      {error && <small role="alert">{t('error')}</small>}
+    </span>
+  );
 }

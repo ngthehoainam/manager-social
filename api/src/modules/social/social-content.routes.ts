@@ -99,7 +99,9 @@ socialContent.post('/posts/export', async (c) => {
   const limit = 500;
   const { results } = await c.env.DB.prepare(
     `SELECT ${postSelect} ${postFrom} WHERE ${where} ORDER BY p.published_at DESC,p.created_at DESC,p.id DESC LIMIT ?`
-  ).bind(...values, limit + 1).all<Record<string, string | number | null>>();
+  )
+    .bind(...values, limit + 1)
+    .all<Record<string, string | number | null>>();
   if (results.length > limit) return c.json({ error: { code: 'SHEET_EXPORT_LIMIT' } }, 422);
   if (!results.length) return c.json({ error: { code: 'SHEET_EXPORT_EMPTY' } }, 422);
   const csv = sheetCsv([
@@ -159,17 +161,15 @@ socialContent.patch('/posts/:id', zValidator('json', postUpdate, validationHook)
   return c.json({ data: await c.env.DB.prepare(`SELECT ${postSelect} ${postFrom} WHERE p.id=?`).bind(old.id).first() });
 });
 
-const authorFields = z
-  .object({
-    platformId: z.string().min(1),
-    displayName: z.string().trim().max(500).nullable().optional(),
-    externalId: z.string().trim().min(1).max(256).nullable().optional(),
-    identityNamespace: z.string().trim().min(1).max(256).nullable().optional(),
-    profileUrl: z.url().max(2000).nullable().optional(),
-    notes: z.string().max(10000).nullable().optional(),
-    identityEvidence: z.string().max(2000).nullable().optional()
-  })
-  ;
+const authorFields = z.object({
+  platformId: z.string().min(1),
+  displayName: z.string().trim().max(500).nullable().optional(),
+  externalId: z.string().trim().min(1).max(256).nullable().optional(),
+  identityNamespace: z.string().trim().min(1).max(256).nullable().optional(),
+  profileUrl: z.url().max(2000).nullable().optional(),
+  notes: z.string().max(10000).nullable().optional(),
+  identityEvidence: z.string().max(2000).nullable().optional()
+});
 const authorSchema = authorFields.refine((value) => Boolean(value.externalId) === Boolean(value.identityNamespace));
 
 socialContent.get('/authors', async (c) => {

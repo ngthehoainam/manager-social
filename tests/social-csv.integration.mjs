@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { parseSocialCsv } from '../packages/shared/src/social-csv.ts';
 
 test('CSV accepts line 3 headers, quoted newlines and commas, and ignores private columns', () => {
-  const csv = '\uFEFF,,,,\n,,,,\nSTT,ID,Link,Nội dung,Lượt tương tác,Lượt bình luận,Ngày đăng,Chủ sở hữu,Sđt chủ sở hữu,Địa chỉ IP\n1,900719925474099312345,https://facebook.com/p/1,"Hello, ""friend""\nNew line",0,,15/10/2026,Same Name,0123456789,127.0.0.1\n';
+  const csv =
+    '\uFEFF,,,,\n,,,,\nSTT,ID,Link,Nội dung,Lượt tương tác,Lượt bình luận,Ngày đăng,Chủ sở hữu,Sđt chủ sở hữu,Địa chỉ IP\n1,900719925474099312345,https://facebook.com/p/1,"Hello, ""friend""\nNew line",0,,15/10/2026,Same Name,0123456789,127.0.0.1\n';
   const parsed = parseSocialCsv(csv, 'Asia/Bangkok');
   assert.equal(parsed.type, 'post');
   assert.equal(parsed.headerRow, 3);
@@ -17,7 +18,8 @@ test('CSV accepts line 3 headers, quoted newlines and commas, and ignores privat
 });
 
 test('CSV recognizes comment headers on line 1 and reports bad row numbers', () => {
-  const csv = 'ID bình luận,ID bài viết,Nội dung,Tác giả,Link tác giả,ID bình luận cha\nc1,p1,"A comment",Author,https://facebook.com/a,c1\nc2,,Missing post,,,,\n';
+  const csv =
+    'ID bình luận,ID bài viết,Nội dung,Tác giả,Link tác giả,ID bình luận cha\nc1,p1,"A comment",Author,https://facebook.com/a,c1\nc2,,Missing post,,,,\n';
   const parsed = parseSocialCsv(csv, 'Asia/Bangkok');
   assert.equal(parsed.type, 'comment');
   assert.equal(parsed.entries.length, 1);

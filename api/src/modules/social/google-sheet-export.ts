@@ -1,11 +1,25 @@
 type Cell = string | number | null;
 
 function base64Url(bytes: Uint8Array) {
-  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replace(/=+$/, '');
 }
 
 async function accessToken(credentials: string) {
-  const { client_email, private_key } = JSON.parse(credentials);
+  const parsed: unknown = JSON.parse(credentials);
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    !('client_email' in parsed) ||
+    typeof parsed.client_email !== 'string' ||
+    !('private_key' in parsed) ||
+    typeof parsed.private_key !== 'string'
+  ) {
+    throw new Error('Invalid Google service account credentials');
+  }
+  const { client_email, private_key } = parsed;
   const encoder = new TextEncoder();
   const tokenUrl = 'https://oauth2.googleapis.com/token';
   const issuedAt = Math.floor(Date.now() / 1000);
@@ -38,12 +52,18 @@ async function accessToken(credentials: string) {
 }
 
 export function sheetCsv(rows: Cell[][]) {
-  return rows.map((row) => row.map((cell) => {
-    const value = String(cell ?? '');
-    // Google imports CSV expressions as formulas. Keep source text inert.
-    const literal = typeof cell === 'string' && /^[\s\uFEFF]*[=+@-]/u.test(cell) ? `'${value}` : value;
-    return `"${literal.replaceAll('"', '""')}"`;
-  }).join(',')).join('\r\n');
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => {
+          const value = String(cell ?? '');
+          // Google imports CSV expressions as formulas. Keep source text inert.
+          const literal = typeof cell === 'string' && /^[\s\uFEFF]*[=+@-]/u.test(cell) ? `'${value}` : value;
+          return `"${literal.replaceAll('"', '""')}"`;
+        })
+        .join(',')
+    )
+    .join('\r\n');
 }
 
 export async function createGoogleSheet(folderId: string, credentials: string, csv: string) {

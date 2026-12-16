@@ -28,17 +28,17 @@
       "workers_dev": false,
       "vars": {
         "APP_ENV": "production",
-        "WEB_ORIGIN": "https://manager-social-web.tranhoangcuong28.workers.dev"
+        "WEB_ORIGIN": "https://manager-social.nthnam-dev.workers.dev"
       },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "manager-social-production",
-          "database_id": "7c79d514-7430-4b6a-a6e9-8ddca44c3153",
+          "database_id": "e2d1cbed-e9e3-48ff-a081-482630c5201e",
           "migrations_dir": "migrations"
         }
       ]
     }
   },
-  "account_id": "5e861c653f0c87fdb5d86efe294c243e"
+  "account_id": "390af0d8a47253d4fd078de4d36a0882"
 }

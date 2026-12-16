@@ -36,7 +36,11 @@ async function sendWithRetry(fetcher, url, token, body) {
   let lastError;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const response = await fetcher(url, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body });
+      const response = await fetcher(url, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body
+      });
       if (response.status === 409) throw new Error('Batch key was reused with different data');
       return (await jsonResponse(response, 'Import')).data;
     } catch (error) {
@@ -52,13 +56,19 @@ export async function runSync({ systemUrl, connectionId, desktopToken }, { fetch
   if (!/^[0-9a-f-]{36}$/i.test(connectionId)) throw new Error('Invalid connection ID');
   if (!/^[0-9a-f]{64}$/i.test(desktopToken)) throw new Error('Invalid desktop token');
   status({ stage: 'access' });
-  const accessResponse = await fetcher(`${origin}/api/v1/desktop/connections/${connectionId}/access`, { method: 'POST', headers: { Authorization: `Bearer ${desktopToken}` } });
+  const accessResponse = await fetcher(`${origin}/api/v1/desktop/connections/${connectionId}/access`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${desktopToken}` }
+  });
   const access = (await jsonResponse(accessResponse, 'Connection')).data;
   if (access.connectorType !== 'fixture') throw new Error('Unsupported connector');
   const source = apiOrigin(access.sourceBaseUrl);
   if (access.expiresAt && access.expiresAt <= Date.now() / 1000) throw new Error('Source connection expired');
   const records = [];
-  for (const [scope, path] of [['posts:read', '/posts'], ['comments:read', '/comments']]) {
+  for (const [scope, path] of [
+    ['posts:read', '/posts'],
+    ['comments:read', '/comments']
+  ]) {
     if (!access.allowedScopes.includes(scope)) continue;
     status({ stage: 'reading', scope });
     const response = await fetcher(`${source}${path}`, { headers: { Authorization: `Bearer ${access.secret}` } });
