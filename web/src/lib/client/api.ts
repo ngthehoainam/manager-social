@@ -1,4 +1,4 @@
-import type { ApiError } from '@tamviet/shared';
+import type { ApiError } from '@manager-social/shared';
 
 export class ApiRequestError extends Error {
   constructor(

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
-import { createUserSchema, updateUserSchema } from '@tamviet/shared';
+import { createUserSchema, updateUserSchema } from '@manager-social/shared';
 import { authenticate, passwordChangeCleared, superAdmin } from '../../middleware/auth';
 import { validationHook } from '../../lib/validation';
 import type { AppEnv } from '../../types';

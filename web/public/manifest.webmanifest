@@ -1,0 +1,15 @@
+{
+  "name": "Manager Social",
+  "short_name": "Manager Social",
+  "description": "Quản lý thông tin trên các nền tảng",
+  "lang": "vi",
+  "start_url": "/vi",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F0F2F5",
+  "theme_color": "#0866FF",
+  "icons": [
+    { "src": "/icon-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -1,24 +1,34 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { Toaster } from '@/components/ui/sonner';
+import localFont from 'next/font/local';
 import '../globals.css';
 
+const inter = localFont({ src: '../fonts/inter-variable.ttf', variable: '--font-inter', weight: '100 900', display: 'swap' });
+
 export const metadata: Metadata = {
-  title: { default: 'Tâm Việt TAEKWONDO', template: '%s | Tâm Việt TAEKWONDO' },
-  description: 'Hệ thống quản lý câu lạc bộ Tâm Việt TAEKWONDO',
+  title: { default: 'Manager Social', template: '%s | Manager Social' },
+  description: 'Quản lý thông tin trên các nền tảng',
+  manifest: '/manifest.webmanifest',
   icons: {
-    icon: [16, 32, 48, 192, 512].map((size) => ({ url: `/brand/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png' })),
-    apple: [{ url: '/brand/icon-180.png', sizes: '180x180', type: 'image/png' }]
+    icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' },
+      { url: '/favicon-32x32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-16x16.png', type: 'image/png', sizes: '16x16' },
+      { url: '/favicon.ico', type: 'image/x-icon', sizes: 'any' }
+    ],
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }
   }
 };
+export const viewport: Viewport = { themeColor: '#0866FF' };
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   return (
     <html lang={locale}>
-      <body>
+      <body className={inter.variable}>
         <NextIntlClientProvider>
           {children}
           <Toaster richColors />
