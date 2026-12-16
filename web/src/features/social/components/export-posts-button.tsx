@@ -21,11 +21,15 @@ export function ExportPostsButton({ query, disabled }: { query: string; disabled
       setUrl(response.data.url);
     } catch (error) {
       const code = error instanceof ApiRequestError ? error.code : '';
-      setError(t({
-        SHEET_NOT_CONFIGURED: 'exportNotConfigured',
-        SHEET_EXPORT_LIMIT: 'exportLimit',
-        SHEET_EXPORT_EMPTY: 'noPosts'
-      }[code] ?? 'exportFailed'));
+      setError(
+        t(
+          {
+            SHEET_NOT_CONFIGURED: 'exportNotConfigured',
+            SHEET_EXPORT_LIMIT: 'exportLimit',
+            SHEET_EXPORT_EMPTY: 'noPosts'
+          }[code] ?? 'exportFailed'
+        )
+      );
     } finally {
       setPending(false);
     }
@@ -40,11 +44,18 @@ export function ExportPostsButton({ query, disabled }: { query: string; disabled
       <span role="status">
         {url && (
           <Button asChild>
-            <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink />{t('openExportedSheet')}</a>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              <ExternalLink />
+              {t('openExportedSheet')}
+            </a>
           </Button>
         )}
       </span>
-      {error && <p role="alert" className="basis-full text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="basis-full text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

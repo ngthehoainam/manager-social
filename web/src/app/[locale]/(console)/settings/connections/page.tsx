@@ -10,7 +10,14 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const { locale } = await params;
   if ((await requireUser(locale)).role !== 'super_admin') notFound();
   const [connections, platforms, nav] = await Promise.all([
-    socialGet<SocialConnection[]>('/connections'), socialGet<SocialPlatform[]>('/platforms'), getTranslations('nav')
+    socialGet<SocialConnection[]>('/connections'),
+    socialGet<SocialPlatform[]>('/platforms'),
+    getTranslations('nav')
   ]);
-  return <><PageHeading eyebrow={nav('settingsGroup')} title={nav('connections')} description="" /><ConnectionSettings connections={connections} platforms={platforms} /></>;
+  return (
+    <>
+      <PageHeading eyebrow={nav('settingsGroup')} title={nav('connections')} description="" />
+      <ConnectionSettings connections={connections} platforms={platforms} />
+    </>
+  );
 }

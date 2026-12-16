@@ -7,7 +7,8 @@ const directory = dirname(fileURLToPath(import.meta.url));
 let window;
 function createWindow() {
   window = new BrowserWindow({
-    width: 900, height: 700,
+    width: 900,
+    height: 700,
     webPreferences: { preload: join(directory, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false }
   });
   window.webContents.on('will-navigate', (event) => event.preventDefault());
@@ -15,8 +16,12 @@ function createWindow() {
   void window.loadFile(join(directory, 'index.html'));
 }
 app.whenReady().then(createWindow);
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+});
 
 ipcMain.handle('run-sync', async (event, input) => {
   if (!window || event.sender !== window.webContents) throw new Error('Invalid sender');
