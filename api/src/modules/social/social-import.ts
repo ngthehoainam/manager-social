@@ -118,7 +118,12 @@ function safeReason(error: unknown): string {
     : 'INVALID_ROW';
 }
 
-export async function reviewEntry(db: D1Database, platformId: string, entry: ImportEntry): Promise<Review> {
+export async function reviewEntry(
+  db: D1Database,
+  platformId: string,
+  entry: ImportEntry,
+  stagedComments: ReadonlySet<string> = new Set()
+): Promise<Review> {
   const parsed = socialRecordSchema.safeParse(entry.record);
   if (!parsed.success) return { sourceRow: entry.sourceRow, status: 'error', reasonCode: 'INVALID_ROW' };
   const record = parsed.data;
@@ -188,6 +193,7 @@ export async function reviewEntry(db: D1Database, platformId: string, entry: Imp
     const parent = commentParent(record);
     if (
       parent.externalId &&
+      !stagedComments.has(`${record.externalPostId}\u0000${parent.externalId}`) &&
       !(await db
         .prepare('SELECT id FROM social_comments WHERE post_id=? AND external_comment_id=?')
         .bind(post.id, parent.externalId)
@@ -389,8 +395,16 @@ export async function createPreview(db: D1Database, platformId: string, actorUse
     .bind(id, platformId, actorUserId, entries.length, Math.floor(Date.now() / 1000) + 3600)
     .run();
   const reviews: Review[] = [];
+  const stagedComments = new Set(
+    entries.flatMap(({ record }) => {
+      const parsed = socialRecordSchema.safeParse(record);
+      return parsed.success && parsed.data.type === 'comment'
+        ? [`${parsed.data.externalPostId}\u0000${parsed.data.externalCommentId}`]
+        : [];
+    })
+  );
   for (const entry of entries) {
-    const review = await reviewEntry(db, platformId, entry);
+    const review = await reviewEntry(db, platformId, entry, stagedComments);
     await resultRow(db, id, review, true).run();
     reviews.push(review);
   }
@@ -411,7 +425,41 @@ export async function confirmPreview(db: D1Database, batchId: string, actorUserI
       .bind(batchId)
       .all<{ source_row: number; normalized_json: string | null }>()
   ).results;
-  for (const row of rows) {
+  const pending = new Map(rows.filter((row) => row.normalized_json).map((row) => [row.source_row, row]));
+  const ordered: typeof rows = [];
+  while (pending.size) {
+    let progressed = false;
+    for (const row of pending.values()) {
+      const record = socialRecordSchema.safeParse(JSON.parse(row.normalized_json!));
+      if (!record.success) {
+        ordered.push(row);
+        pending.delete(row.source_row);
+        progressed = true;
+        continue;
+      }
+      const parent = record.data.type === 'comment' ? commentParent(record.data).externalId : null;
+      const parentPending =
+        parent &&
+        [...pending.values()].some((other) => {
+          const value = socialRecordSchema.safeParse(JSON.parse(other.normalized_json!));
+          return (
+            value.success &&
+            value.data.type === 'comment' &&
+            value.data.externalPostId === record.data.externalPostId &&
+            value.data.externalCommentId === parent
+          );
+        });
+      if (parentPending) continue;
+      ordered.push(row);
+      pending.delete(row.source_row);
+      progressed = true;
+    }
+    if (!progressed) {
+      for (const row of pending.values()) ordered.push(row);
+      break;
+    }
+  }
+  for (const row of ordered) {
     if (!row.normalized_json) continue;
     const review = await reviewEntry(db, batch.platform_id, { sourceRow: row.source_row, record: JSON.parse(row.normalized_json) });
     const written = await writeRecord(db, batch.platform_id, batchId, review);

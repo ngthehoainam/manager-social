@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/server/session';
 import { PageHeading } from '@/components/ui/page-heading';
 import { socialGet } from '@/features/social/server';
 import { CsvImport } from '@/features/social/components/csv-import';
-import type { SocialGroup, SocialPlatform } from '@/features/social/types';
+import type { SocialPlatform } from '@/features/social/types';
 
 type ImportBatch = {
   id: string;
@@ -22,9 +22,8 @@ type ImportBatch = {
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if ((await requireUser(locale)).role !== 'super_admin') notFound();
-  const [platforms, groups, batches, nav, t] = await Promise.all([
+  const [platforms, batches, nav, t] = await Promise.all([
     socialGet<SocialPlatform[]>('/platforms'),
-    socialGet<SocialGroup[]>('/groups'),
     socialGet<ImportBatch[]>('/import-batches'),
     getTranslations('nav'),
     getTranslations('social')
@@ -32,7 +31,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   return (
     <>
       <PageHeading eyebrow={nav('settingsGroup')} title={nav('imports')} description="" />
-      <CsvImport platforms={platforms} groups={groups} />
+      <CsvImport platforms={platforms} />
       <section className="social-card">
         <h2>{t('importHistory')}</h2>
         {batches.length === 0 && <p>{t('unknown')}</p>}

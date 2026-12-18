@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Ban, KeyRound, LogOut, MoreHorizontal, Pencil, Plus, ShieldCheck, UserCheck } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -36,11 +36,21 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
   const format = useFormatter();
   const users = useApiQuery(getUsers);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [secret, setSecret] = useState<TemporaryPasswordResult | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<UiErrorKey | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const actionTriggers = useRef(new Map<string, HTMLButtonElement>());
+
+  function openRowDialog(user: User, action: 'edit' | Confirm['kind']) {
+    returnFocusRef.current = actionTriggers.current.get(user.id) ?? null;
+    setError(null);
+    if (action === 'edit') setEditor({ mode: 'edit', user });
+    else setConfirm({ kind: action, user });
+  }
 
   async function run(action: () => Promise<void>) {
     setSaving(true);
@@ -89,6 +99,10 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
     });
   }
   const rows = (users.data ?? []).filter((user) => matchesSearch(`${user.name} ${user.email}`, search));
+  const pageSize = 10;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const columns: TableColumn<User>[] = [
     {
       key: 'name',
@@ -149,36 +163,39 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
         user.id === currentUserId ? null : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`${t('users.actions')}: ${user.name}`}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`${t('users.actions')}: ${user.name}`}
+                ref={(button) => {
+                  if (button) actionTriggers.current.set(user.id, button);
+                  else actionTriggers.current.delete(user.id);
+                }}
+              >
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onSelect={() => {
-                  setError(null);
-                  setEditor({ mode: 'edit', user });
-                }}
-              >
+              <DropdownMenuItem onSelect={() => openRowDialog(user, 'edit')}>
                 <Pencil />
                 {t('users.edit')}
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setConfirm({ kind: 'reset', user })}>
+              <DropdownMenuItem onSelect={() => openRowDialog(user, 'reset')}>
                 <KeyRound />
                 {t('users.resetPassword')}
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setConfirm({ kind: 'revoke', user })}>
+              <DropdownMenuItem onSelect={() => openRowDialog(user, 'revoke')}>
                 <LogOut />
                 {t('users.revokeSessions')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               {user.active ? (
-                <DropdownMenuItem variant="destructive" onSelect={() => setConfirm({ kind: 'deactivate', user })}>
+                <DropdownMenuItem variant="destructive" onSelect={() => openRowDialog(user, 'deactivate')}>
                   <Ban />
                   {t('users.deactivate')}
                 </DropdownMenuItem>
               ) : (
-                <DropdownMenuItem onSelect={() => setConfirm({ kind: 'activate', user })}>
+                <DropdownMenuItem onSelect={() => openRowDialog(user, 'activate')}>
                   <UserCheck />
                   {t('users.activate')}
                 </DropdownMenuItem>
@@ -206,7 +223,8 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
         description={t('modules.users')}
         action={
           <Button
-            onClick={() => {
+            onClick={(event) => {
+              returnFocusRef.current = event.currentTarget;
               setError(null);
               setEditor({ mode: 'create' });
             }}
@@ -222,7 +240,7 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
       ) : (
         !users.error && (
           <DataTable
-            rows={rows}
+            rows={visibleRows}
             columns={columns}
             rowKey={(user) => user.id}
             emptyLabel={t('common.empty')}
@@ -232,10 +250,26 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
                 title={t('users.list')}
                 count={rows.length}
                 search={search}
-                onSearch={setSearch}
+                onSearch={(value) => {
+                  setSearch(value);
+                  setPage(1);
+                }}
                 searchLabel={t('users.search')}
                 onRefresh={users.reload}
               />
+            }
+            footer={
+              pageCount > 1 ? (
+                <nav aria-label={t('users.pagination')} className="flex flex-wrap items-center justify-end gap-3 border-t px-5 py-4">
+                  <Button variant="outline" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
+                    {t('social.previous')}
+                  </Button>
+                  <span aria-live="polite">{t('social.pageNumber', { page: currentPage })}</span>
+                  <Button variant="outline" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>
+                    {t('social.next')}
+                  </Button>
+                </nav>
+              ) : undefined
             }
           />
         )
@@ -250,6 +284,7 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
           }
         }}
         saving={saving}
+        returnFocusRef={returnFocusRef}
         title={t(editor?.mode === 'edit' ? 'users.edit' : 'users.create')}
         description={t(editor?.mode === 'edit' ? 'users.editDesc' : 'users.createDesc')}
       >
@@ -274,6 +309,7 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
           }
         }}
         saving={saving}
+        returnFocusRef={returnFocusRef}
         title={confirmCopy?.title ?? ''}
         description={confirmCopy?.text ?? ''}
       >
@@ -293,7 +329,7 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
           </Button>
         </div>
       </FormDialog>
-      <TempPasswordDialog result={secret} onClose={() => setSecret(null)} />
+      <TempPasswordDialog result={secret} onClose={() => setSecret(null)} returnFocusRef={returnFocusRef} />
     </>
   );
 }

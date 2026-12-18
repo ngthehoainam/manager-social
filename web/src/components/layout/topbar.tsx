@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { CurrentUser } from '@manager-social/shared';
-import { ChevronDown, LoaderCircle, LogOut, Menu, ShieldCheck, UserRound } from 'lucide-react';
+import { ChevronDown, LoaderCircle, LogOut, Menu, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
@@ -25,6 +25,13 @@ export function Topbar({ user }: { user: CurrentUser }) {
   const path = usePathname();
   const [pending, setPending] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dark, setDark] = useState(false);
+  function toggleTheme() {
+    const nextDark = !document.documentElement.classList.contains('dark');
+    document.documentElement.classList.toggle('dark', nextDark);
+    document.cookie = `ms_theme=${nextDark ? 'dark' : 'light'}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    setDark(nextDark);
+  }
   const current = navigationItems.find((item) => item.href === path || (item.href !== '/' && path.startsWith(`${item.href}/`)));
   const title = path === '/account' ? t('account.menu') : t(`nav.${current?.key ?? 'dashboard'}`);
   const roleLabel = t(user.role === 'super_admin' ? 'ui.superAdmin' : 'ui.branchManager');
@@ -74,6 +81,9 @@ export function Topbar({ user }: { user: CurrentUser }) {
           </div>
         </div>
         <div className="topbar-actions">
+          <Button variant="outline" size="icon" onClick={toggleTheme} aria-label={dark ? 'Dùng giao diện sáng' : 'Dùng giao diện tối'}>
+            {dark ? <Sun /> : <Moon />}
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="account-trigger" disabled={pending} aria-label={`${t('ui.account')}: ${user.name}`}>

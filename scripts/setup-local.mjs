@@ -1,5 +1,5 @@
 import { mkdir, writeFile, access } from 'node:fs/promises';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../api/src/lib/password.ts';
 
@@ -30,7 +30,7 @@ try {
   const encoded = await hashPassword(password);
   await createIfMissing(
     '.local/admin.sql',
-    `-- Local development only. Never apply to production.\nINSERT OR IGNORE INTO users(id,email,name,password_hash,role) VALUES ('local-admin',${sqlQuote(email)},'Quản trị Manager Social',${sqlQuote(encoded)},'super_admin');\n`
+    `-- Local development only. Never apply to production.\nINSERT OR IGNORE INTO users(id,email,name,password_hash,role) VALUES (${sqlQuote(randomUUID())},${sqlQuote(email)},'Quản trị Manager Social',${sqlQuote(encoded)},'super_admin');\n`
   );
   await createIfMissing('.local/admin-credentials.txt', `Email: ${email}\nPassword: ${password}\n`);
 }

@@ -12,11 +12,10 @@
   "observability": { "enabled": true, "redact_query_string": true, "head_sampling_rate": 1 },
   "env": {
     "production": {
-      "name": "manager-social",
-      "workers_dev": true,
+      "name": "manager-social-web",
       "services": [
         { "binding": "API", "service": "manager-social-api" },
-        { "binding": "WORKER_SELF_REFERENCE", "service": "manager-social" }
+        { "binding": "WORKER_SELF_REFERENCE", "service": "manager-social-web" }
       ],
       "assets": { "binding": "ASSETS", "directory": ".open-next/assets" }
     }

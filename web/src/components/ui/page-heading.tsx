@@ -7,7 +7,7 @@ export function PageHeading({
 }: {
   eyebrow: string;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
 }) {
   return (
@@ -15,7 +15,7 @@ export function PageHeading({
       <div className="page-heading-copy">
         <p className="eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
-        <p className="page-description">{description}</p>
+        {description && <p className="page-description">{description}</p>}
       </div>
       {action && <div className="page-heading-action">{action}</div>}
     </div>

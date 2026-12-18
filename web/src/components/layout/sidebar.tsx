@@ -30,7 +30,7 @@ export function SidebarContent({ role, onNavigate }: { role: Role; onNavigate?: 
                   href={href}
                   onClick={onNavigate}
                   className={`${active ? 'nav-link active' : 'nav-link'}${group ? ' nav-child' : ''}`}
-                  aria-current={path === href ? 'page' : undefined}
+                  aria-current={active ? (path === href ? 'page' : 'location') : undefined}
                 >
                   <Icon size={18} aria-hidden="true" />
                   <span>{t('nav.' + key)}</span>

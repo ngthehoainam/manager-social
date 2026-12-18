@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from './dialog';
 
@@ -12,7 +12,8 @@ export function FormDialog({
   saving,
   wide,
   children,
-  trigger
+  trigger,
+  returnFocusRef
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -22,6 +23,7 @@ export function FormDialog({
   wide?: boolean;
   children: ReactNode;
   trigger?: ReactNode;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations('ui');
   return (
@@ -36,6 +38,12 @@ export function FormDialog({
         className={wide ? 'form-dialog sm:max-w-3xl' : 'form-dialog sm:max-w-lg'}
         showCloseButton={!saving}
         closeLabel={t('close')}
+        onCloseAutoFocus={(event) => {
+          if (returnFocusRef?.current?.isConnected) {
+            event.preventDefault();
+            returnFocusRef.current.focus();
+          }
+        }}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

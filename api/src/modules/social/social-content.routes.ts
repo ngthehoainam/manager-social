@@ -9,6 +9,29 @@ import { createGoogleSheet, sheetCsv } from './google-sheet-export';
 export const socialContent = new Hono<AppEnv>();
 socialContent.use('*', authenticate, passwordChangeCleared, superAdmin);
 
+socialContent.get('/dashboard/post-counts', async (c) => {
+  const now = new Date();
+  const currentMonth = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(currentMonth);
+    date.setUTCMonth(date.getUTCMonth() - (11 - index));
+    return date.toISOString().slice(0, 7);
+  });
+  const firstMonth = months[0];
+  const rows = await c.env.DB.prepare(
+    `SELECT month, count(*) AS count FROM (
+       SELECT CASE WHEN published_precision='date' THEN substr(published_at,1,7)
+         ELSE strftime('%Y-%m', published_at, '+7 hours') END AS month
+       FROM social_posts WHERE published_at IS NOT NULL
+     ) WHERE month >= ? AND month <= ? GROUP BY month`
+  )
+    .bind(firstMonth, months[11])
+    .all<{ month: string; count: number }>();
+  const counts = new Map(rows.results.map((row) => [row.month, row.count]));
+  const data = months.map((month) => ({ month, count: counts.get(month) ?? 0 }));
+  return c.json({ data: { months: data, total: data.reduce((total, item) => total + item.count, 0) } });
+});
+
 function pageNumber(value: string | undefined): number {
   const n = Number(value ?? '1');
   return Number.isInteger(n) && n > 0 ? Math.min(n, 100000) : 1;
