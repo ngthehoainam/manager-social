@@ -2,7 +2,7 @@
 
 ## Nhận diện
 
-Manager Social thể hiện quản lý tài khoản tập trung, sự kết nối và an toàn. Mô tả tiếng Việt là “Quản lý thông tin trên các nền tảng”. Dấu hiệu chính tái dựng từ ảnh tham chiếu người dùng gửi, gồm ba quỹ đạo cân đối, một người dùng ở trung tâm và sáu nút người dùng xung quanh.
+Manager Social thể hiện quản lý tài khoản tập trung, sự kết nối và an toàn. Mô tả tiếng Việt là “Quản lý thông tin trên các nền tảng”. Dấu hiệu chính tái dựng từ ảnh tham chiếu người dùng gửi, gồm ba quỹ đạo cân đối, một người dùng ở trung tâm và sáu nút người dùng xung quanh. Logo và tên Manager Social giữ nguyên khi dùng bố cục Horizon UI.
 
 | Biến thể   | Tệp                                    | Cách dùng                               |
 | ---------- | -------------------------------------- | --------------------------------------- |
@@ -22,22 +22,24 @@ Logo SVG có nền ngoài trong suốt. Giữ khoảng trống tối thiểu b�
 
 Nguồn token là `web/src/app/shadcn.css`, ánh xạ qua `@theme inline` cho Tailwind. Dùng tên token theo vai trò trong component và CSS.
 
-| Vai trò                              | Giá trị                                    |
-| ------------------------------------ | ------------------------------------------ |
-| Primary, hover, active               | `#0866FF`, `#0052D9`, `#1D4ED8`            |
-| Primary light, subtle, muted         | `#60A5FA`, `#EFF6FF`, `#DBEAFE`            |
-| Background, surface                  | `#F0F2F5`, `#FFFFFF`                       |
-| Foreground, secondary foreground     | `#1C1E21`, `#65676B`                       |
-| Border, selected, focus              | `#E4E6EB`, `#E7F3FF`, `#0866FF`            |
-| Success, warning, error, information | `#16A34A`, `#D97706`, `#DC2626`, `#0866FF` |
+| Vai trò                          | Giá trị                         |
+| -------------------------------- | ------------------------------- |
+| Primary, hover, active           | `#1D4ED8`, `#1E40AF`, `#1E3A8A` |
+| Primary light, subtle, muted     | `#60A5FA`, `#EFF6FF`, `#DBEAFE` |
+| Background, surface              | `#FAFAFA`, `#FFFFFF`            |
+| Foreground, secondary foreground | `#09090B`, `#52525B`            |
+| Border, selected, focus          | `#E4E4E7`, `#EFF6FF`, `#1D4ED8` |
+| Success, warning, error          | `#16A34A`, `#D97706`, `#DC2626` |
 
-Màu trạng thái chỉ áp dụng cho phản hồi. Chữ xanh trên nền chọn dùng `#0052D9`. Chữ trạng thái trên nền nhạt dùng token `--success-text`, `--warning-text` và `--destructive-text`. Nút chính dùng chữ trắng trên `#0866FF`. Text thường cần tỉ lệ tương phản tối thiểu 4,5:1, chỉ báo điều khiển thiết yếu cần 3:1. Viền phân nhóm `#E4E6EB` không dùng làm viền duy nhất để nhận diện input, input có token `#848892`.
+Theme tối dùng nền `#09090B`, bề mặt `#18181B`, chữ `#FAFAFA` và viền `#27272A`; điểm nhấn xanh sáng `#60A5FA`. Theme sáng mặc định. Topbar và sidebar dùng bề mặt sáng, viền nhẹ và bóng nhỏ. Mục điều hướng hiện tại dùng nền xanh coban và chữ tương phản. Trang xác thực dùng panel xanh coban trên desktop.
+
+Màu trạng thái chỉ áp dụng cho phản hồi. Chữ xanh trên nền chọn dùng `#1E40AF`. Chữ trạng thái trên nền nhạt dùng token `--success-text`, `--warning-text` và `--destructive-text`. Nút chính dùng chữ trắng trên `#1D4ED8`. Text thường cần tỉ lệ tương phản tối thiểu 4,5:1, chỉ báo điều khiển thiết yếu cần 3:1. Viền phân nhóm `#E4E4E7` không dùng làm viền duy nhất để nhận diện input, input có token `#A1A1AA`.
 
 Body dùng Inter cục bộ và system sans-serif dự phòng, cơ sở 14 px. Font Inter variable lấy từ Google Fonts, giấy phép SIL Open Font License nằm tại `web/src/app/fonts/OFL.txt`. Tiêu đề trang 24–28 px, đề mục 18–20 px và tiêu đề thẻ 14–16 px. Dùng nhịp khoảng cách 4, 8, 12, 16, 24, 32, 48 px và bo góc 8–12 px.
 
 ## Thành phần
 
-Sidebar trắng, mục đang chọn có nền xanh nhạt và chữ xanh đậm. Topbar xanh dùng chữ trắng và vòng focus trắng. Nội dung dùng card trắng trên nền trung tính. Dùng các variant hiện có của Button, Card, Input, DropdownMenu, Dialog, Badge và Alert. Ở kích thước hẹp, biểu mẫu và thanh công cụ xuống dòng, bảng cuộn trong vùng chứa của nó. Chart về sau dùng token `--chart-1` đến `--chart-5`, kèm nhãn văn bản hoặc ký hiệu để phân biệt series.
+Sidebar là thẻ bo góc có khoảng cách mép viewport, mục chọn dùng nền primary và chữ tương phản. Topbar sáng nổi, có ngữ cảnh trang, nút theme và menu tài khoản. Nội dung dùng thẻ trắng trên nền zinc nhạt. Biểu đồ đường và bảng trên tổng quan quản trị lấy bài đăng đã nhập. Dùng các variant hiện có của Button, Card, Input, DropdownMenu, Dialog, Badge và Alert. Ở kích thước hẹp, biểu mẫu và thanh công cụ xuống dòng, bảng cuộn trong vùng chứa của nó. Biểu đồ dùng token `--chart-1` đến `--chart-5`, kèm nhãn văn bản hoặc ký hiệu.
 
 ## Quyết định phạm vi
 

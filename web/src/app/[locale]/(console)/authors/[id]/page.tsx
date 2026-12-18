@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/server/session';
 import { socialGet } from '@/features/social/server';
 import { AuthorForm } from '@/features/social/components/author-form';
 import type { SocialAuthor, SocialComment, SocialPlatform, SocialPost } from '@/features/social/types';
+import { PageHeading } from '@/components/ui/page-heading';
 
 type ContentPage<T> = { items: T[]; total: number; page: number };
 
@@ -38,10 +39,11 @@ export default async function Page({
   return (
     <div className="social-detail">
       <Link href="/authors">← {t('author')}</Link>
-      <h1>{detail.author.display_name || detail.author.external_id || t('awaitingReview')}</h1>
-      <p>
-        {detail.author.platform_name} · {detail.author.identity_namespace || t('awaitingReview')}
-      </p>
+      <PageHeading
+        eyebrow={t('author')}
+        title={detail.author.display_name || detail.author.external_id || t('awaitingReview')}
+        description={`${detail.author.platform_name} · ${detail.author.identity_namespace || t('awaitingReview')}`}
+      />
       <section className="social-card">
         <h2>{t('editAuthor')}</h2>
         <AuthorForm author={detail.author} platforms={platforms} />

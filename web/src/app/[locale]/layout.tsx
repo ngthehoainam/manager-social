@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { Toaster } from '@/components/ui/sonner';
 import localFont from 'next/font/local';
+import { cookies } from 'next/headers';
 import '../globals.css';
 
 const inter = localFont({ src: '../fonts/inter-variable.ttf', variable: '--font-inter', weight: '100 900', display: 'swap' });
@@ -22,12 +23,13 @@ export const metadata: Metadata = {
     apple: { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }
   }
 };
-export const viewport: Viewport = { themeColor: '#0866FF' };
+export const viewport: Viewport = { themeColor: '#1D4ED8' };
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
+  const theme = (await cookies()).get('ms_theme')?.value === 'dark' ? 'dark' : 'light';
   if (!hasLocale(routing.locales, locale)) notFound();
   return (
-    <html lang={locale}>
+    <html lang={locale} className={theme}>
       <body className={inter.variable}>
         <NextIntlClientProvider>
           {children}

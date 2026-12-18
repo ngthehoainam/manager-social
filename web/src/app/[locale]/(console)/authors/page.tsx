@@ -3,6 +3,9 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { requireUser } from '@/lib/server/session';
 import { PageHeading } from '@/components/ui/page-heading';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { socialGet } from '@/features/social/server';
 import { AuthorForm } from '@/features/social/components/author-form';
 import type { PageResult, SocialAuthor, SocialPlatform } from '@/features/social/types';
@@ -38,8 +41,33 @@ export default async function Page({
         <h2>{t('addAuthor')}</h2>
         <AuthorForm platforms={platforms.filter((p) => Boolean(p.active))} />
       </section>
+      <Card className="mb-4 p-4 sm:p-5">
+        <form method="get" className="flex flex-wrap items-end gap-3">
+          <label className="grid min-w-44 flex-1 gap-1.5 text-sm font-medium">
+            {t('platform')}
+            <NativeSelect name="platformId" defaultValue={filters.platformId ?? ''}>
+              <NativeSelectOption value="">{t('all')}</NativeSelectOption>
+              {platforms.map((platform) => (
+                <NativeSelectOption value={platform.id} key={platform.id}>
+                  {platform.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </label>
+          <Button type="submit">{t('filter')}</Button>
+          {filters.platformId && (
+            <Button variant="ghost" asChild>
+              <Link href="/authors">{t('clearFilters')}</Link>
+            </Button>
+          )}
+        </form>
+      </Card>
       <div className="social-list">
-        {authors.items.length === 0 && <p>{t('unknown')}</p>}
+        {authors.total === 0 && (
+          <p className="social-card" role="status">
+            {t(filters.platformId ? 'noMatchingAuthors' : 'noAuthors')}
+          </p>
+        )}
         {authors.items.map((author) => (
           <article className="social-card" key={author.id}>
             <Link href={`/authors/${author.id}`}>

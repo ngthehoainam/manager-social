@@ -2,18 +2,20 @@
 import { useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { api } from '@/lib/client/api';
 import type { SocialAuthor, SocialPlatform } from '../types';
+import { Button } from '@/components/ui/button';
+import { ErrorNotice } from '@/components/ui/feedback';
 
 export function AuthorForm({ platforms, author }: { platforms: SocialPlatform[]; author?: SocialAuthor }) {
   const t = useTranslations('social');
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'error' | 'externalPair' | null>(null);
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
-    setError(false);
+    setError(null);
     const values = new FormData(event.currentTarget);
     const input = {
       platformId: String(values.get('platformId')),
@@ -24,15 +26,21 @@ export function AuthorForm({ platforms, author }: { platforms: SocialPlatform[];
       notes: String(values.get('notes') || '') || null,
       identityEvidence: String(values.get('identityEvidence') || '') || null
     };
+    if (Boolean(input.externalId) !== Boolean(input.identityNamespace)) {
+      setError('externalPair');
+      return;
+    }
+    setPending(true);
     try {
       const response = await api<{ data: SocialAuthor }>(author ? `/social/authors/${author.id}` : '/social/authors', {
         method: author ? 'PATCH' : 'POST',
         body: JSON.stringify(input)
       });
       if (!author) router.push(`/authors/${response.data.id}`);
+      toast.success(t('saved'));
       router.refresh();
     } catch {
-      setError(true);
+      setError('error');
     } finally {
       setPending(false);
     }
@@ -56,11 +64,11 @@ export function AuthorForm({ platforms, author }: { platforms: SocialPlatform[];
       </label>
       <label>
         {t('externalId')}
-        <input name="externalId" defaultValue={author?.external_id ?? ''} />
+        <input name="externalId" defaultValue={author?.external_id ?? ''} aria-invalid={error === 'externalPair'} />
       </label>
       <label>
         {t('identityNamespace')}
-        <input name="identityNamespace" defaultValue={author?.identity_namespace ?? ''} />
+        <input name="identityNamespace" defaultValue={author?.identity_namespace ?? ''} aria-invalid={error === 'externalPair'} />
       </label>
       <label>
         {t('profileUrl')}
@@ -74,10 +82,10 @@ export function AuthorForm({ platforms, author }: { platforms: SocialPlatform[];
         {t('notes')}
         <textarea name="notes" defaultValue={author?.notes ?? ''} />
       </label>
-      <button type="submit" disabled={pending}>
-        {t(author ? 'editAuthor' : 'addAuthor')}
-      </button>
-      {error && <p role="alert">{t('error')}</p>}
+      <Button type="submit" disabled={pending}>
+        {t(pending ? 'loading' : author ? 'editAuthor' : 'addAuthor')}
+      </Button>
+      <ErrorNotice>{error && t(error)}</ErrorNotice>
     </form>
   );
 }

@@ -111,9 +111,11 @@ export async function PostsList({ followed, filters }: { followed: boolean; filt
             <article key={post.id}>
               <Card className="gap-4 p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                    <Badge variant="secondary">{post.platform_name}</Badge>
-                    {post.group_name && <span>{post.group_name}</span>}
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <Badge variant="secondary" className="max-w-full whitespace-normal wrap-anywhere">
+                      {post.platform_name}
+                    </Badge>
+                    {post.group_name && <span className="min-w-0 wrap-anywhere">{post.group_name}</span>}
                     {post.published_at && (
                       <time dateTime={post.published_at}>
                         {post.published_precision === 'date'
@@ -139,8 +141,11 @@ export async function PostsList({ followed, filters }: { followed: boolean; filt
                   <span>
                     {t('importedComments')}: {post.comments_imported}
                   </span>
+                  <Link className="font-medium text-primary hover:underline" href={`/posts/${post.id}#comments`}>
+                    {t('comments')}
+                  </Link>
                   {post.author_id && (
-                    <Link className="text-primary hover:underline" href={`/authors/${post.author_id}`}>
+                    <Link className="min-w-0 wrap-anywhere text-primary hover:underline" href={`/authors/${post.author_id}`}>
                       {post.author_name || post.source_author_name || t('author')}
                     </Link>
                   )}

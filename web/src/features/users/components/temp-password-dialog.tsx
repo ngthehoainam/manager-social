@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import type { RefObject } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { TemporaryPasswordResult } from '../users.types';
@@ -7,7 +8,15 @@ import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/ui/form-dialog';
 
 // The server returns the password exactly once; it only lives in this component's props until dismissed.
-export function TempPasswordDialog({ result, onClose }: { result: TemporaryPasswordResult | null; onClose: () => void }) {
+export function TempPasswordDialog({
+  result,
+  onClose,
+  returnFocusRef
+}: {
+  result: TemporaryPasswordResult | null;
+  onClose: () => void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
+}) {
   const t = useTranslations();
   const [copied, setCopied] = useState(false);
   async function copy() {
@@ -31,6 +40,7 @@ export function TempPasswordDialog({ result, onClose }: { result: TemporaryPassw
       title={t('users.tempTitle')}
       description={result ? t('users.tempDesc', { name: result.user.name }) : ''}
       saving={false}
+      returnFocusRef={returnFocusRef}
     >
       {result && (
         <div className="editor-form">

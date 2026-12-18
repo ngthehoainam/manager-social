@@ -2,12 +2,14 @@
 import { useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { api } from '@/lib/client/api';
 import type { SocialPlatform } from '../types';
+import { Button } from '@/components/ui/button';
+import { ErrorNotice } from '@/components/ui/feedback';
 
 export function PlatformSettings({ platforms }: { platforms: SocialPlatform[] }) {
   const t = useTranslations('social');
-  const common = useTranslations('common');
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
@@ -15,13 +17,15 @@ export function PlatformSettings({ platforms }: { platforms: SocialPlatform[] })
     event.preventDefault();
     setPending(true);
     setError(false);
-    const values = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const values = new FormData(form);
     try {
       await api(id ? `/social/platforms/${id}` : '/social/platforms', {
         method: id ? 'PATCH' : 'POST',
         body: JSON.stringify({ code: String(values.get('code')), name: String(values.get('name')), active: values.get('active') === 'on' })
       });
-      if (!id) event.currentTarget.reset();
+      if (!id) form.reset();
+      toast.success(t('saved'));
       router.refresh();
     } catch {
       setError(true);
@@ -46,11 +50,18 @@ export function PlatformSettings({ platforms }: { platforms: SocialPlatform[] })
             <input name="active" type="checkbox" defaultChecked />
             {t('enable')}
           </label>
-          <button disabled={pending}>{t('createPlatform')}</button>
+          <Button type="submit" disabled={pending}>
+            {t(pending ? 'loading' : 'createPlatform')}
+          </Button>
         </form>
       </section>
-      {error && <p role="alert">{t('error')}</p>}
+      <ErrorNotice>{error && t('error')}</ErrorNotice>
       <div className="social-list">
+        {platforms.length === 0 && (
+          <p className="social-card" role="status">
+            {t('noPlatforms')}
+          </p>
+        )}
         {platforms.map((platform) => (
           <article className="social-card" key={platform.id}>
             <h2>{platform.name}</h2>
@@ -73,7 +84,9 @@ export function PlatformSettings({ platforms }: { platforms: SocialPlatform[] })
                   <input name="active" type="checkbox" defaultChecked={Boolean(platform.active)} />
                   {t('enable')}
                 </label>
-                <button disabled={pending}>{common('save')}</button>
+                <Button type="submit" disabled={pending}>
+                  {t(pending ? 'loading' : 'editPlatform')}
+                </Button>
               </form>
             </details>
           </article>

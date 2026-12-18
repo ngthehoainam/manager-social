@@ -2,8 +2,11 @@
 import { useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { api } from '@/lib/client/api';
 import type { SocialConnection, SocialPlatform } from '../types';
+import { Button } from '@/components/ui/button';
+import { ErrorNotice } from '@/components/ui/feedback';
 
 export function ConnectionSettings({ connections, platforms }: { connections: SocialConnection[]; platforms: SocialPlatform[] }) {
   const t = useTranslations('social');
@@ -37,6 +40,7 @@ export function ConnectionSettings({ connections, platforms }: { connections: So
         body: JSON.stringify(input)
       });
       if (!connection) form.reset();
+      toast.success(t('saved'));
       router.refresh();
     } catch {
       setError(true);
@@ -49,6 +53,7 @@ export function ConnectionSettings({ connections, platforms }: { connections: So
     setError(false);
     try {
       await api(`/social/connections/${id}/revoke`, { method: 'POST' });
+      toast.success(t('revoked'));
       router.refresh();
     } catch {
       setError(true);
@@ -102,27 +107,27 @@ export function ConnectionSettings({ connections, platforms }: { connections: So
           {t('sourceBaseUrl')}
           <input name="sourceBaseUrl" type="url" defaultValue={connection?.sourceBaseUrl ?? ''} required />
         </label>
-        <label>
-          {t('scopes')}
-          <span>
+        <fieldset className="social-checkbox-group">
+          <legend>{t('scopes')}</legend>
+          <label>
             <input
               name="scope"
               type="checkbox"
               value="posts:read"
               defaultChecked={!connection || connection.allowedScopes.includes('posts:read')}
-            />{' '}
+            />
             posts:read
-          </span>
-          <span>
+          </label>
+          <label>
             <input
               name="scope"
               type="checkbox"
               value="comments:read"
               defaultChecked={connection?.allowedScopes.includes('comments:read')}
-            />{' '}
+            />
             comments:read
-          </span>
-        </label>
+          </label>
+        </fieldset>
         <label>
           {t('secret')}
           <input name="secret" type="password" required={!connection} autoComplete="off" />
@@ -152,18 +157,27 @@ export function ConnectionSettings({ connections, platforms }: { connections: So
         <h2>{t('createConnection')}</h2>
         <form className="social-form" onSubmit={(event) => void save(event)}>
           {fields()}
-          <button disabled={pending}>{t('createConnection')}</button>
+          <Button type="submit" disabled={pending}>
+            {t(pending ? 'loading' : 'createConnection')}
+          </Button>
         </form>
       </section>
       {grantToken && (
         <aside className="social-card" role="status">
           <strong>{t('grantToken')}</strong>
           <code className="social-token">{grantToken}</code>
-          <button onClick={() => setGrantToken(null)}>{common('save')}</button>
+          <Button variant="outline" onClick={() => setGrantToken(null)}>
+            {t('closeGrant')}
+          </Button>
         </aside>
       )}
-      {error && <p role="alert">{t('error')}</p>}
+      <ErrorNotice>{error && t('error')}</ErrorNotice>
       <div className="social-list">
+        {connections.length === 0 && (
+          <p className="social-card" role="status">
+            {t('noConnections')}
+          </p>
+        )}
         {connections.map((connection) => (
           <article className="social-card" key={connection.id}>
             <h2>{connection.displayName}</h2>
@@ -180,21 +194,28 @@ export function ConnectionSettings({ connections, platforms }: { connections: So
                   <summary>{t('editConnection')}</summary>
                   <form className="social-form" onSubmit={(event) => void save(event, connection)}>
                     {fields(connection)}
-                    <button disabled={pending}>{common('save')}</button>
+                    <Button type="submit" disabled={pending}>
+                      {common('save')}
+                    </Button>
                   </form>
                 </details>
                 <form onSubmit={(event) => void grant(event, connection.id)}>
-                  <label>
-                    <input type="checkbox" name="grantScope" value="source:read" defaultChecked /> source:read
-                  </label>
-                  <label>
-                    <input type="checkbox" name="grantScope" value="import:write" defaultChecked /> import:write
-                  </label>
-                  <button disabled={pending}>{t('createGrant')}</button>
+                  <fieldset className="social-checkbox-group">
+                    <legend>{t('grantScopes')}</legend>
+                    <label>
+                      <input type="checkbox" name="grantScope" value="source:read" defaultChecked /> source:read
+                    </label>
+                    <label>
+                      <input type="checkbox" name="grantScope" value="import:write" defaultChecked /> import:write
+                    </label>
+                  </fieldset>
+                  <Button type="submit" variant="outline" disabled={pending}>
+                    {t('createGrant')}
+                  </Button>
                 </form>
-                <button disabled={pending} onClick={() => void revoke(connection.id)}>
+                <Button variant="destructive" disabled={pending} onClick={() => void revoke(connection.id)}>
                   {t('revoke')}
-                </button>
+                </Button>
               </>
             )}
           </article>
