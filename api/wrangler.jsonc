@@ -25,10 +25,10 @@
   "env": {
     "production": {
       "name": "manager-social-api",
-      "workers_dev": true,
+      "workers_dev": false,
       "vars": {
         "APP_ENV": "production",
-        "WEB_ORIGIN": "https://manager-social.nthnam-dev.workers.dev"
+        "WEB_ORIGIN": "https://manager-social-web.nthnam-dev.workers.dev"
       },
       "d1_databases": [
         {
