@@ -4,7 +4,7 @@ import { useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import { parseSocialCsv, type CsvEntry, type CsvIssue } from '@manager-social/shared';
 import { api } from '@/lib/client/api';
-import type { SocialPlatform } from '../types';
+import type { SocialGroup, SocialPlatform } from '../types';
 import { Button } from '@/components/ui/button';
 import { ErrorNotice } from '@/components/ui/feedback';
 
@@ -33,11 +33,12 @@ function chunks(entries: CsvEntry[], platformId: string, importType: 'post' | 'c
   return { batches, issues };
 }
 
-export function CsvImport({ platforms }: { platforms: SocialPlatform[] }) {
+export function CsvImport({ platforms, groups }: { platforms: SocialPlatform[]; groups: SocialGroup[] }) {
   const t = useTranslations('social');
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [importType, setImportType] = useState<'post' | 'comment'>('post');
+  const [platformId, setPlatformId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<CsvIssue[]>([]);
   const [result, setResult] = useState<{ totals: ImportTotals; rows: ImportRow[] } | null>(null);
@@ -57,7 +58,11 @@ export function CsvImport({ platforms }: { platforms: SocialPlatform[] }) {
       const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
       const platformId = String(values.get('platformId'));
       const targetPostId = importType === 'comment' ? String(values.get('targetPostId') || '').trim() : undefined;
-      const parsed = parseSocialCsv(text, String(values.get('timezone') || 'Asia/Bangkok'));
+      const parsed = parseSocialCsv(
+        text,
+        String(values.get('timezone') || 'Asia/Bangkok'),
+        String(values.get('groupId') || '') || undefined
+      );
       if (parsed.type !== importType) throw new Error(t('csvTypeMismatch'));
       const split = chunks(parsed.entries, platformId, importType, targetPostId);
       setIssues([...parsed.issues, ...split.issues].sort((a, b) => a.sourceRow - b.sourceRow));
@@ -85,7 +90,7 @@ export function CsvImport({ platforms }: { platforms: SocialPlatform[] }) {
         <form className="social-form" onSubmit={(event) => void importFile(event)}>
           <label>
             {t('platform')}
-            <select name="platformId" required>
+            <select name="platformId" required value={platformId} onChange={(event) => setPlatformId(event.target.value)}>
               <option value="">{t('all')}</option>
               {platforms
                 .filter((p) => p.active)
@@ -96,6 +101,21 @@ export function CsvImport({ platforms }: { platforms: SocialPlatform[] }) {
                 ))}
             </select>
           </label>
+          {importType === 'post' && (
+            <label>
+              Nhóm
+              <select name="groupId">
+                <option value="">Theo dữ liệu nguồn</option>
+                {groups
+                  .filter((group) => group.platform_id === platformId)
+                  .map((group) => (
+                    <option value={group.id} key={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
           <label>
             {t('importType')}
             <select value={importType} onChange={(event) => setImportType(event.target.value as 'post' | 'comment')}>

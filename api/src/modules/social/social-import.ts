@@ -254,7 +254,7 @@ async function writeRecord(db: D1Database, platformId: string, batchId: string, 
         .prepare(
           `INSERT INTO social_posts(id,platform_id,group_id,external_post_id,source_url,content,published_at,published_precision,source_timezone,author_id,source_author_name,source_author_external_id,source_author_profile_url)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(platform_id,external_post_id) DO UPDATE SET
-      group_id=coalesce(excluded.group_id,social_posts.group_id),source_url=coalesce(excluded.source_url,social_posts.source_url),content=coalesce(excluded.content,social_posts.content),
+      group_id=CASE WHEN social_posts.group_managed=1 THEN social_posts.group_id ELSE coalesce(excluded.group_id,social_posts.group_id) END,source_url=coalesce(excluded.source_url,social_posts.source_url),content=coalesce(excluded.content,social_posts.content),
       published_at=coalesce(excluded.published_at,social_posts.published_at),published_precision=coalesce(excluded.published_precision,social_posts.published_precision),
       source_timezone=coalesce(excluded.source_timezone,social_posts.source_timezone),author_id=CASE WHEN social_posts.author_link_confirmed=1 THEN social_posts.author_id ELSE coalesce(excluded.author_id,social_posts.author_id) END,
       source_author_name=coalesce(excluded.source_author_name,social_posts.source_author_name),source_author_external_id=coalesce(excluded.source_author_external_id,social_posts.source_author_external_id),

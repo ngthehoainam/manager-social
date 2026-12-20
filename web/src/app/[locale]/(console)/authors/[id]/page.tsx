@@ -4,7 +4,8 @@ import { Link } from '@/i18n/navigation';
 import { requireUser } from '@/lib/server/session';
 import { socialGet } from '@/features/social/server';
 import { AuthorForm } from '@/features/social/components/author-form';
-import type { SocialAuthor, SocialComment, SocialPlatform, SocialPost } from '@/features/social/types';
+import { ClassificationForm } from '@/features/social/components/classification-form';
+import type { SocialAuthor, SocialCategory, SocialComment, SocialGroup, SocialPlatform, SocialPost } from '@/features/social/types';
 import { PageHeading } from '@/components/ui/page-heading';
 
 type ContentPage<T> = { items: T[]; total: number; page: number };
@@ -31,6 +32,10 @@ export default async function Page({
     socialGet<SocialPlatform[]>('/platforms'),
     getTranslations('social')
   ]);
+  const [groups, categories] = await Promise.all([
+    socialGet<SocialGroup[]>(`/groups?platformId=${encodeURIComponent(detail.author.platform_id)}`),
+    socialGet<SocialCategory[]>('/categories')
+  ]);
   const pageHref = (kind: 'postPage' | 'commentPage', page: number) => {
     const q = new URLSearchParams(query);
     q.set(kind, String(page));
@@ -48,6 +53,14 @@ export default async function Page({
         <h2>{t('editAuthor')}</h2>
         <AuthorForm author={detail.author} platforms={platforms} />
       </section>
+      <ClassificationForm
+        kind="authors"
+        id={id}
+        groupId={detail.author.group_id}
+        categoryId={detail.author.category_id}
+        groups={groups}
+        categories={categories}
+      />
       <section>
         <h2>
           {t('postsByAuthor')} ({detail.posts.total})

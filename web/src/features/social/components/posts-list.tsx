@@ -10,19 +10,20 @@ import { PageHeading } from '@/components/ui/page-heading';
 import { FollowButton } from './follow-button';
 import { ExportPostsButton } from './export-posts-button';
 import { socialGet } from '../server';
-import type { PageResult, SocialGroup, SocialPlatform, SocialPost } from '../types';
+import type { PageResult, SocialCategory, SocialGroup, SocialPlatform, SocialPost } from '../types';
 
-type Filters = { platformId?: string; groupId?: string; from?: string; to?: string; page?: string };
+type Filters = { platformId?: string; groupId?: string; categoryId?: string; from?: string; to?: string; page?: string };
 
 export async function PostsList({ followed, filters }: { followed: boolean; filters: Filters }) {
   const t = await getTranslations('social');
   const nav = await getTranslations('nav');
-  const [platforms, groups] = await Promise.all([
+  const [platforms, groups, categories] = await Promise.all([
     socialGet<SocialPlatform[]>('/platforms'),
-    socialGet<SocialGroup[]>(`/groups${filters.platformId ? `?platformId=${encodeURIComponent(filters.platformId)}` : ''}`)
+    socialGet<SocialGroup[]>(`/groups${filters.platformId ? `?platformId=${encodeURIComponent(filters.platformId)}` : ''}`),
+    socialGet<SocialCategory[]>('/categories')
   ]);
   const query = new URLSearchParams();
-  for (const key of ['platformId', 'groupId', 'from', 'to', 'page'] as const) if (filters[key]) query.set(key, filters[key]);
+  for (const key of ['platformId', 'groupId', 'categoryId', 'from', 'to', 'page'] as const) if (filters[key]) query.set(key, filters[key]);
   if (followed) query.set('follow', 'true');
   const exportQuery = new URLSearchParams(query);
   exportQuery.delete('page');
@@ -33,7 +34,7 @@ export async function PostsList({ followed, filters }: { followed: boolean; filt
     next.set('page', String(page));
     return `${followed ? '/followed' : '/posts'}?${next.toString()}`;
   };
-  const hasFilters = Boolean(filters.platformId || filters.groupId || filters.from || filters.to);
+  const hasFilters = Boolean(filters.platformId || filters.groupId || filters.categoryId || filters.from || filters.to);
   const canGoBack = result.page > 1;
   const canGoForward = result.page * result.pageSize < result.total;
   const listHref = followed ? '/followed' : '/posts';
@@ -46,12 +47,23 @@ export async function PostsList({ followed, filters }: { followed: boolean; filt
         action={<ExportPostsButton key={exportQuery.toString()} query={exportQuery.toString()} disabled={result.total === 0} />}
       />
       <Card className="mb-5 p-4 sm:p-5">
-        <form method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] xl:items-end">
+        <form method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto] xl:items-end">
           <label className="grid min-w-0 gap-1.5 text-sm font-medium">
             {t('platform')}
             <NativeSelect name="platformId" defaultValue={filters.platformId ?? ''}>
               <NativeSelectOption value="">{t('all')}</NativeSelectOption>
               {platforms.map((item) => (
+                <NativeSelectOption value={item.id} key={item.id}>
+                  {item.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </label>
+          <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+            Danh mục
+            <NativeSelect name="categoryId" defaultValue={filters.categoryId ?? ''}>
+              <NativeSelectOption value="">Tất cả</NativeSelectOption>
+              {categories.map((item) => (
                 <NativeSelectOption value={item.id} key={item.id}>
                   {item.name}
                 </NativeSelectOption>
@@ -116,6 +128,7 @@ export async function PostsList({ followed, filters }: { followed: boolean; filt
                       {post.platform_name}
                     </Badge>
                     {post.group_name && <span className="min-w-0 wrap-anywhere">{post.group_name}</span>}
+                    {post.category_name && <span className="min-w-0 wrap-anywhere">{post.category_name}</span>}
                     {post.published_at && (
                       <time dateTime={post.published_at}>
                         {post.published_precision === 'date'

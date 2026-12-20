@@ -14,6 +14,8 @@ export interface SocialPost {
   source_author_name: string | null;
   is_follow: number;
   category: string | null;
+  category_id: string | null;
+  category_name: string | null;
   notes: string | null;
   interactions: number | null;
   likes: number | null;
@@ -43,6 +45,10 @@ export interface SocialAuthor {
   profile_url: string | null;
   notes: string | null;
   identity_evidence: string | null;
+  group_id: string | null;
+  group_name: string | null;
+  category_id: string | null;
+  category_name: string | null;
 }
 export interface SocialPlatform {
   id: string;
@@ -54,6 +60,10 @@ export interface SocialGroup {
   id: string;
   platform_id: string;
   external_id: string | null;
+  name: string;
+}
+export interface SocialCategory {
+  id: string;
   name: string;
 }
 export interface SocialConnection {

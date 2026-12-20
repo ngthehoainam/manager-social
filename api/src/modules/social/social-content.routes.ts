@@ -36,7 +36,7 @@ function pageNumber(value: string | undefined): number {
   const n = Number(value ?? '1');
   return Number.isInteger(n) && n > 0 ? Math.min(n, 100000) : 1;
 }
-const postSelect = `p.*,g.name AS group_name,sp.name AS platform_name,a.display_name AS author_name,
+const postSelect = `p.*,g.name AS group_name,sc.name AS category_name,sp.name AS platform_name,a.display_name AS author_name,
   (SELECT count(*) FROM social_comments c WHERE c.post_id=p.id) AS comments_imported,
   (SELECT interactions FROM social_observations o WHERE o.post_id=p.id AND o.observed_trusted=1 AND o.interactions IS NOT NULL ORDER BY o.observed_at DESC LIMIT 1) AS interactions,
   (SELECT likes FROM social_observations o WHERE o.post_id=p.id AND o.observed_trusted=1 AND o.likes IS NOT NULL ORDER BY o.observed_at DESC LIMIT 1) AS likes,
@@ -44,7 +44,7 @@ const postSelect = `p.*,g.name AS group_name,sp.name AS platform_name,a.display_
   (SELECT comments_reported FROM social_observations o WHERE o.post_id=p.id AND o.observed_trusted=1 AND o.comments_reported IS NOT NULL ORDER BY o.observed_at DESC LIMIT 1) AS comments_reported,
   (SELECT views FROM social_observations o WHERE o.post_id=p.id AND o.observed_trusted=1 AND o.views IS NOT NULL ORDER BY o.observed_at DESC LIMIT 1) AS views,
   (SELECT max(observed_at) FROM social_observations o WHERE o.post_id=p.id AND o.observed_trusted=1) AS latest_observed_at`;
-const postFrom = `FROM social_posts p JOIN social_platforms sp ON sp.id=p.platform_id LEFT JOIN social_groups g ON g.id=p.group_id LEFT JOIN social_authors a ON a.id=p.author_id`;
+const postFrom = `FROM social_posts p JOIN social_platforms sp ON sp.id=p.platform_id LEFT JOIN social_groups g ON g.id=p.group_id LEFT JOIN social_categories sc ON sc.id=p.category_id LEFT JOIN social_authors a ON a.id=p.author_id`;
 
 socialContent.get('/groups', async (c) => {
   const platform = c.req.query('platformId');
@@ -58,12 +58,97 @@ socialContent.get('/groups', async (c) => {
   });
 });
 
+const groupInput = z.object({
+  platformId: z.string().trim().min(1),
+  externalId: z.string().trim().min(1).max(256).nullable().optional(),
+  name: z.string().trim().min(1).max(500)
+});
+socialContent.post('/groups', zValidator('json', groupInput, validationHook), async (c) => {
+  const input = c.req.valid('json');
+  const platform = await c.env.DB.prepare('SELECT id FROM social_platforms WHERE id=?').bind(input.platformId).first();
+  if (!platform) return c.json({ error: { code: 'NOT_FOUND' } }, 404);
+  const id = crypto.randomUUID();
+  try {
+    await c.env.DB.prepare('INSERT INTO social_groups(id,platform_id,external_id,name) VALUES (?,?,?,?)')
+      .bind(id, input.platformId, input.externalId ?? null, input.name)
+      .run();
+  } catch (error) {
+    if (String(error).includes('UNIQUE')) return c.json({ error: { code: 'CONFLICT' } }, 409);
+    throw error;
+  }
+  return c.json({ data: await c.env.DB.prepare('SELECT * FROM social_groups WHERE id=?').bind(id).first() }, 201);
+});
+socialContent.patch('/groups/:id', zValidator('json', groupInput.pick({ name: true }), validationHook), async (c) => {
+  const result = await c.env.DB.prepare('UPDATE social_groups SET name=? WHERE id=?')
+    .bind(c.req.valid('json').name, c.req.param('id'))
+    .run();
+  if (!result.meta.changes) return c.json({ error: { code: 'NOT_FOUND' } }, 404);
+  return c.json({ data: await c.env.DB.prepare('SELECT * FROM social_groups WHERE id=?').bind(c.req.param('id')).first() });
+});
+socialContent.post('/groups/:id/delete', async (c) => {
+  const id = c.req.param('id');
+  const result = await c.env.DB.prepare(
+    'DELETE FROM social_groups WHERE id=? AND NOT EXISTS (SELECT 1 FROM social_posts WHERE group_id=?) AND NOT EXISTS (SELECT 1 FROM social_authors WHERE group_id=?)'
+  )
+    .bind(id, id, id)
+    .run();
+  if (!result.meta.changes) {
+    const exists = await c.env.DB.prepare('SELECT id FROM social_groups WHERE id=?').bind(id).first();
+    return c.json({ error: { code: exists ? 'IN_USE' : 'NOT_FOUND' } }, exists ? 409 : 404);
+  }
+  return c.json({ data: { id } });
+});
+
+const categoryInput = z.object({ name: z.string().trim().min(1).max(120) });
+socialContent.get('/categories', async (c) => {
+  return c.json({ data: (await c.env.DB.prepare('SELECT * FROM social_categories ORDER BY name').all()).results });
+});
+socialContent.post('/categories', zValidator('json', categoryInput, validationHook), async (c) => {
+  const id = crypto.randomUUID();
+  try {
+    await c.env.DB.prepare('INSERT INTO social_categories(id,name) VALUES (?,?)').bind(id, c.req.valid('json').name).run();
+  } catch (error) {
+    if (String(error).includes('UNIQUE')) return c.json({ error: { code: 'CONFLICT' } }, 409);
+    throw error;
+  }
+  return c.json({ data: await c.env.DB.prepare('SELECT * FROM social_categories WHERE id=?').bind(id).first() }, 201);
+});
+socialContent.patch('/categories/:id', zValidator('json', categoryInput, validationHook), async (c) => {
+  const id = c.req.param('id');
+  const name = c.req.valid('json').name;
+  try {
+    const results = await c.env.DB.batch([
+      c.env.DB.prepare('UPDATE social_categories SET name=? WHERE id=?').bind(name, id),
+      c.env.DB.prepare('UPDATE social_posts SET category=? WHERE category_id=?').bind(name, id)
+    ]);
+    if (!results[0]?.meta.changes) return c.json({ error: { code: 'NOT_FOUND' } }, 404);
+  } catch (error) {
+    if (String(error).includes('UNIQUE')) return c.json({ error: { code: 'CONFLICT' } }, 409);
+    throw error;
+  }
+  return c.json({ data: await c.env.DB.prepare('SELECT * FROM social_categories WHERE id=?').bind(id).first() });
+});
+socialContent.post('/categories/:id/delete', async (c) => {
+  const id = c.req.param('id');
+  const result = await c.env.DB.prepare(
+    'DELETE FROM social_categories WHERE id=? AND NOT EXISTS (SELECT 1 FROM social_posts WHERE category_id=?) AND NOT EXISTS (SELECT 1 FROM social_authors WHERE category_id=?)'
+  )
+    .bind(id, id, id)
+    .run();
+  if (!result.meta.changes) {
+    const exists = await c.env.DB.prepare('SELECT id FROM social_categories WHERE id=?').bind(id).first();
+    return c.json({ error: { code: exists ? 'IN_USE' : 'NOT_FOUND' } }, exists ? 409 : 404);
+  }
+  return c.json({ data: { id } });
+});
+
 function postFilters(query: (key: string) => string | undefined) {
   const filters = ['1=1'];
   const values: (string | number)[] = [];
   for (const [param, column] of [
     ['platformId', 'p.platform_id'],
-    ['groupId', 'p.group_id']
+    ['groupId', 'p.group_id'],
+    ['categoryId', 'p.category_id']
   ] as const) {
     const value = query(param);
     if (value) {
@@ -164,28 +249,66 @@ const postUpdate = z
   .object({
     isFollow: z.boolean().optional(),
     category: z.string().max(120).nullable().optional(),
+    categoryId: z.string().nullable().optional(),
+    groupId: z.string().nullable().optional(),
     notes: z.string().max(10000).nullable().optional()
   })
-  .refine((v) => Object.keys(v).length > 0);
+  .refine((v) => Object.keys(v).length > 0)
+  .refine((v) => v.category === undefined || v.categoryId === undefined);
 socialContent.patch('/posts/:id', zValidator('json', postUpdate, validationHook), async (c) => {
-  const old = await c.env.DB.prepare('SELECT id,is_follow,category,notes FROM social_posts WHERE id=?')
+  const old = await c.env.DB.prepare('SELECT id,platform_id FROM social_posts WHERE id=?')
     .bind(c.req.param('id'))
-    .first<{ id: string; is_follow: number; category: string | null; notes: string | null }>();
+    .first<{ id: string; platform_id: string }>();
   if (!old) return c.json({ error: { code: 'NOT_FOUND', message: 'Post not found' } }, 404);
   const input = c.req.valid('json');
-  await c.env.DB.prepare('UPDATE social_posts SET is_follow=?,category=?,notes=?,updated_at=unixepoch() WHERE id=?')
-    .bind(
-      Number(input.isFollow ?? Boolean(old.is_follow)),
-      input.category === undefined ? old.category : input.category,
-      input.notes === undefined ? old.notes : input.notes,
-      old.id
-    )
+  if (input.groupId) {
+    const group = await c.env.DB.prepare('SELECT id FROM social_groups WHERE id=? AND platform_id=?')
+      .bind(input.groupId, old.platform_id)
+      .first();
+    if (!group) return c.json({ error: { code: 'INVALID_GROUP' } }, 400);
+  }
+  let categoryId = input.categoryId;
+  if (input.category !== undefined) {
+    const name = input.category?.trim() || null;
+    if (name) {
+      await c.env.DB.prepare('INSERT OR IGNORE INTO social_categories(id,name) VALUES (?,?)').bind(crypto.randomUUID(), name).run();
+      categoryId = (await c.env.DB.prepare('SELECT id FROM social_categories WHERE name=?').bind(name).first<{ id: string }>())!.id;
+    } else categoryId = null;
+  }
+  let categoryName: string | null | undefined;
+  if (categoryId) {
+    const category = await c.env.DB.prepare('SELECT name FROM social_categories WHERE id=?').bind(categoryId).first<{ name: string }>();
+    if (!category) return c.json({ error: { code: 'INVALID_CATEGORY' } }, 400);
+    categoryName = category.name;
+  } else if (categoryId === null) categoryName = null;
+  const fields: string[] = [];
+  const values: (string | number | null)[] = [];
+  if (input.isFollow !== undefined) {
+    fields.push('is_follow=?');
+    values.push(Number(input.isFollow));
+  }
+  if (input.notes !== undefined) {
+    fields.push('notes=?');
+    values.push(input.notes);
+  }
+  if (input.groupId !== undefined) {
+    fields.push('group_id=?', 'group_managed=1');
+    values.push(input.groupId);
+  }
+  if (categoryId !== undefined) {
+    fields.push('category_id=?', 'category=?');
+    values.push(categoryId, categoryName ?? null);
+  }
+  await c.env.DB.prepare(`UPDATE social_posts SET ${fields.join(',')},updated_at=unixepoch() WHERE id=?`)
+    .bind(...values, old.id)
     .run();
   return c.json({ data: await c.env.DB.prepare(`SELECT ${postSelect} ${postFrom} WHERE p.id=?`).bind(old.id).first() });
 });
 
 const authorFields = z.object({
   platformId: z.string().min(1),
+  groupId: z.string().nullable().optional(),
+  categoryId: z.string().nullable().optional(),
   displayName: z.string().trim().max(500).nullable().optional(),
   externalId: z.string().trim().min(1).max(256).nullable().optional(),
   identityNamespace: z.string().trim().min(1).max(256).nullable().optional(),
@@ -197,15 +320,26 @@ const authorSchema = authorFields.refine((value) => Boolean(value.externalId) ==
 
 socialContent.get('/authors', async (c) => {
   const page = pageNumber(c.req.query('page'));
-  const platform = c.req.query('platformId');
-  const where = platform ? 'WHERE a.platform_id=?' : '';
-  const values = platform ? [platform] : [];
+  const filters: string[] = [];
+  const values: string[] = [];
+  for (const [key, column] of [
+    ['platformId', 'a.platform_id'],
+    ['groupId', 'a.group_id'],
+    ['categoryId', 'a.category_id']
+  ] as const) {
+    const value = c.req.query(key);
+    if (value) {
+      filters.push(`${column}=?`);
+      values.push(value);
+    }
+  }
+  const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
   const total = await c.env.DB.prepare(`SELECT count(*) AS count FROM social_authors a ${where}`)
     .bind(...values)
     .first<{ count: number }>();
   const items = (
     await c.env.DB.prepare(
-      `SELECT a.*,p.name AS platform_name FROM social_authors a JOIN social_platforms p ON p.id=a.platform_id ${where} ORDER BY a.updated_at DESC,a.id DESC LIMIT 20 OFFSET ?`
+      `SELECT a.*,p.name AS platform_name,g.name AS group_name,sc.name AS category_name FROM social_authors a JOIN social_platforms p ON p.id=a.platform_id LEFT JOIN social_groups g ON g.id=a.group_id LEFT JOIN social_categories sc ON sc.id=a.category_id ${where} ORDER BY a.updated_at DESC,a.id DESC LIMIT 20 OFFSET ?`
     )
       .bind(...values, (page - 1) * 20)
       .all()
@@ -250,9 +384,16 @@ socialContent.patch('/authors/:id', zValidator('json', authorFields.partial(), v
   const identityNamespace = input.identityNamespace === undefined ? old.identity_namespace : input.identityNamespace;
   if (Boolean(externalId) !== Boolean(identityNamespace))
     return c.json({ error: { code: 'INVALID_IDENTITY', message: 'ID and namespace must be provided together' } }, 400);
+  if (
+    input.groupId &&
+    !(await c.env.DB.prepare('SELECT id FROM social_groups WHERE id=? AND platform_id=?').bind(input.groupId, platformId).first())
+  )
+    return c.json({ error: { code: 'INVALID_GROUP' } }, 400);
+  if (input.categoryId && !(await c.env.DB.prepare('SELECT id FROM social_categories WHERE id=?').bind(input.categoryId).first()))
+    return c.json({ error: { code: 'INVALID_CATEGORY' } }, 400);
   try {
     await c.env.DB.prepare(
-      'UPDATE social_authors SET display_name=?,external_id=?,identity_namespace=?,profile_url=?,notes=?,identity_evidence=?,updated_at=unixepoch() WHERE id=?'
+      'UPDATE social_authors SET display_name=?,external_id=?,identity_namespace=?,profile_url=?,notes=?,identity_evidence=?,group_id=?,category_id=?,updated_at=unixepoch() WHERE id=?'
     )
       .bind(
         input.displayName === undefined ? old.display_name : input.displayName,
@@ -261,6 +402,8 @@ socialContent.patch('/authors/:id', zValidator('json', authorFields.partial(), v
         input.profileUrl === undefined ? old.profile_url : input.profileUrl,
         input.notes === undefined ? old.notes : input.notes,
         input.identityEvidence === undefined ? old.identity_evidence : input.identityEvidence,
+        input.groupId === undefined ? old.group_id : input.groupId,
+        input.categoryId === undefined ? old.category_id : input.categoryId,
         c.req.param('id')
       )
       .run();
@@ -272,7 +415,7 @@ socialContent.patch('/authors/:id', zValidator('json', authorFields.partial(), v
 });
 socialContent.get('/authors/:id', async (c) => {
   const author = await c.env.DB.prepare(
-    'SELECT a.*,p.name AS platform_name FROM social_authors a JOIN social_platforms p ON p.id=a.platform_id WHERE a.id=?'
+    'SELECT a.*,p.name AS platform_name,g.name AS group_name,sc.name AS category_name FROM social_authors a JOIN social_platforms p ON p.id=a.platform_id LEFT JOIN social_groups g ON g.id=a.group_id LEFT JOIN social_categories sc ON sc.id=a.category_id WHERE a.id=?'
   )
     .bind(c.req.param('id'))
     .first();
