@@ -21,6 +21,8 @@
     "authors": "Hồ sơ tác giả",
     "imports": "Nhập CSV",
     "platforms": "Nền tảng",
+    "groups": "Nhóm",
+    "categories": "Danh mục",
     "connections": "Tài khoản kết nối",
     "account": "Tài khoản của tôi"
   },

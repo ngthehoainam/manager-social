@@ -4,7 +4,8 @@ import { Link } from '@/i18n/navigation';
 import { requireUser } from '@/lib/server/session';
 import { socialGet } from '@/features/social/server';
 import { FollowButton } from '@/features/social/components/follow-button';
-import type { SocialComment, SocialPost } from '@/features/social/types';
+import { ClassificationForm } from '@/features/social/components/classification-form';
+import type { SocialCategory, SocialComment, SocialGroup, SocialPost } from '@/features/social/types';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, ExternalLink, MessageCircle, TrendingUp } from 'lucide-react';
@@ -23,10 +24,12 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const { locale, id } = await params;
   if ((await requireUser(locale)).role !== 'super_admin') notFound();
   const t = await getTranslations('social');
-  const detail = await socialGet<{ post: SocialPost; observations: Observation[]; comments: SocialComment[] }>(
-    `/posts/${encodeURIComponent(id)}`
-  );
+  const [detail, categories] = await Promise.all([
+    socialGet<{ post: SocialPost; observations: Observation[]; comments: SocialComment[] }>(`/posts/${encodeURIComponent(id)}`),
+    socialGet<SocialCategory[]>('/categories')
+  ]);
   const post = detail.post;
+  const groups = await socialGet<SocialGroup[]>(`/groups?platformId=${encodeURIComponent(post.platform_id)}`);
   const authorName = post.author_name || post.source_author_name || t('unlinked');
   const published = post.published_at
     ? post.published_precision === 'date'
@@ -113,6 +116,14 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
           )}
         </div>
       </Card>
+      <ClassificationForm
+        kind="posts"
+        id={id}
+        groupId={post.group_id}
+        categoryId={post.category_id}
+        groups={groups}
+        categories={categories}
+      />
       <Card className="social-discussion-card" id="comments">
         <div className="social-section-heading">
           <div>

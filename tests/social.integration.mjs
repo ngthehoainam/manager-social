@@ -40,7 +40,7 @@ function d1(db) {
 async function fixture() {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
-  for (const file of ['0001_initial.sql', '0002_auth_accounts.sql', '0003_social.sql'])
+  for (const file of ['0001_initial.sql', '0002_auth_accounts.sql', '0003_social.sql', '0004_social_classification.sql'])
     db.exec(readFileSync(new URL(`../api/migrations/${file}`, import.meta.url), 'utf8'));
   const password = await hashPassword('integration-password');
   db.prepare('INSERT INTO users(id,email,name,password_hash,role) VALUES (?,?,?,?,?)').run(
@@ -209,6 +209,172 @@ test('social settings protect credentials and desktop grants enforce scope and r
   }
 });
 
+test('groups and categories classify authors and posts without changing access', async () => {
+  const { db, request, login } = await fixture();
+  try {
+    const admin = await login();
+    const manager = await login('manager@test.local');
+    db.exec("INSERT INTO social_platforms(id,code,name) VALUES ('facebook','facebook','Facebook'),('other','other','Other')");
+    db.exec("INSERT INTO social_authors(id,platform_id,display_name) VALUES ('author','facebook','Author')");
+    db.exec("INSERT INTO social_posts(id,platform_id,external_post_id,author_id) VALUES ('post','facebook','post','author')");
+    const createGroup = await request('/social/groups', {
+      cookie: admin,
+      method: 'POST',
+      body: { platformId: 'facebook', externalId: '00123', name: 'Group' }
+    });
+    assert.equal(createGroup.status, 201);
+    const group = (await createGroup.json()).data;
+    assert.equal(group.external_id, '00123');
+    assert.equal(
+      (await request('/social/groups?platformId=facebook', { cookie: admin }).then((response) => response.json())).data.length,
+      1
+    );
+    assert.equal((await request('/social/groups?platformId=other', { cookie: admin }).then((response) => response.json())).data.length, 0);
+    assert.equal(
+      (
+        await request('/social/groups', {
+          cookie: admin,
+          method: 'POST',
+          body: { platformId: 'facebook', name: '   ' }
+        })
+      ).status,
+      400
+    );
+    assert.equal(
+      (
+        await request(`/social/groups/${group.id}`, {
+          cookie: admin,
+          method: 'PATCH',
+          body: { name: 'Renamed' }
+        })
+      ).status,
+      200
+    );
+    assert.equal((await request('/social/groups', { cookie: manager })).status, 403);
+    assert.equal(
+      (
+        await request('/social/groups', {
+          cookie: admin,
+          method: 'POST',
+          body: { platformId: 'facebook', externalId: '00123', name: 'Another' }
+        })
+      ).status,
+      409
+    );
+    const createCategory = await request('/social/categories', { cookie: admin, method: 'POST', body: { name: '  News  ' } });
+    assert.equal(createCategory.status, 201);
+    const category = (await createCategory.json()).data;
+    assert.equal(category.name, 'News');
+    assert.equal(
+      (
+        await request('/social/categories', {
+          cookie: admin,
+          method: 'POST',
+          body: { name: ' News ' }
+        })
+      ).status,
+      409
+    );
+    assert.equal(
+      (
+        await request('/social/authors/author', {
+          cookie: admin,
+          method: 'PATCH',
+          body: { groupId: 'missing' }
+        })
+      ).status,
+      400
+    );
+    assert.equal(
+      (
+        await request('/social/posts/post', {
+          cookie: admin,
+          method: 'PATCH',
+          body: { categoryId: category.id, category: 'News' }
+        })
+      ).status,
+      400
+    );
+    assert.equal(
+      (await request('/social/posts/post', { cookie: admin, method: 'PATCH', body: { groupId: group.id, categoryId: category.id } }))
+        .status,
+      200
+    );
+    assert.equal(
+      (
+        await request(`/social/categories/${category.id}`, {
+          cookie: admin,
+          method: 'PATCH',
+          body: { name: 'Updates' }
+        })
+      ).status,
+      200
+    );
+    const updatedPost = await request('/social/posts/post', { cookie: admin }).then((response) => response.json());
+    assert.equal(updatedPost.data.post.category, 'Updates');
+    assert.equal(
+      (await request('/social/authors/author', { cookie: admin, method: 'PATCH', body: { groupId: group.id, categoryId: category.id } }))
+        .status,
+      200
+    );
+    assert.equal(
+      (await request(`/social/posts?groupId=${group.id}&categoryId=${category.id}`, { cookie: admin }).then((response) => response.json()))
+        .data.total,
+      1
+    );
+    assert.equal(
+      (
+        await request(`/social/authors?groupId=${group.id}&categoryId=${category.id}`, { cookie: admin }).then((response) =>
+          response.json()
+        )
+      ).data.total,
+      1
+    );
+    assert.equal((await request(`/social/groups/${group.id}/delete`, { cookie: admin, method: 'POST' })).status, 409);
+    assert.equal((await request(`/social/categories/${category.id}/delete`, { cookie: admin, method: 'POST' })).status, 409);
+    assert.equal(
+      (await request('/social/posts/post', { cookie: admin, method: 'PATCH', body: { groupId: null, categoryId: null } })).status,
+      200
+    );
+    assert.equal(
+      (await request('/social/authors/author', { cookie: admin, method: 'PATCH', body: { groupId: null, categoryId: null } })).status,
+      200
+    );
+    assert.equal((await request(`/social/groups/${group.id}/delete`, { cookie: admin, method: 'POST' })).status, 200);
+    assert.equal((await request(`/social/categories/${category.id}/delete`, { cookie: admin, method: 'POST' })).status, 200);
+  } finally {
+    db.close();
+  }
+});
+
+test('CSV keeps a renamed selected group and desktop matches its source ID', async () => {
+  const { db, request, login } = await fixture();
+  try {
+    const admin = await login();
+    db.exec("INSERT INTO social_platforms(id,code,name) VALUES ('facebook','facebook','Facebook')");
+    const created = await request('/social/groups', {
+      cookie: admin,
+      method: 'POST',
+      body: { platformId: 'facebook', externalId: '0007', name: 'Original' }
+    });
+    const group = (await created.json()).data;
+    await request(`/social/groups/${group.id}`, { cookie: admin, method: 'PATCH', body: { name: 'Renamed' } });
+    const csv = parseSocialCsv('ID,Nội dung,Ngày đăng\npost-1,Text,15/10/2026\n', 'Asia/Bangkok', group.id);
+    const imported = await request('/social/import-direct', {
+      cookie: admin,
+      method: 'POST',
+      body: { platformId: 'facebook', importType: 'post', entries: csv.entries }
+    });
+    assert.equal(imported.status, 201);
+    const posts = (await request('/social/posts', { cookie: admin }).then((response) => response.json())).data.items;
+    assert.equal(posts[0].group_id, group.id);
+    assert.equal(posts[0].group_name, 'Renamed');
+    assert.equal(db.prepare("SELECT count(*) AS n FROM social_groups WHERE platform_id='facebook'").get().n, 1);
+  } finally {
+    db.close();
+  }
+});
+
 test('CSV preview and Electron import share post identity, retain follow state, and link authors', async () => {
   const { db, request, login } = await fixture();
   try {
@@ -246,6 +412,25 @@ test('CSV preview and Electron import share post identity, retain follow state, 
       (await request(`/social/posts/${listed[0].id}`, { method: 'PATCH', cookie: admin, body: { isFollow: true, notes: 'Track' } })).status,
       200
     );
+    const manualGroup = (
+      await (
+        await request('/social/groups', {
+          method: 'POST',
+          cookie: admin,
+          body: { platformId: platform.id, name: 'Manual group', externalId: 'manual' }
+        })
+      ).json()
+    ).data;
+    assert.equal(
+      (
+        await request(`/social/posts/${listed[0].id}`, {
+          method: 'PATCH',
+          cookie: admin,
+          body: { groupId: manualGroup.id, category: '  Saved category  ' }
+        })
+      ).status,
+      200
+    );
     const connection = (
       await (
         await request('/social/connections', {
@@ -271,7 +456,14 @@ test('CSV preview and Electron import share post identity, retain follow state, 
         })
       ).json()
     ).data;
-    const updated = { ...post, content: 'B', observedAt: '2026-10-16T10:00:00+07:00', metrics: { commentsReported: 4 } };
+    const updated = {
+      ...post,
+      groupExternalId: 'source-group',
+      groupName: 'Source group',
+      content: 'B',
+      observedAt: '2026-10-16T10:00:00+07:00',
+      metrics: { commentsReported: 4 }
+    };
     const body = { clientBatchId: 'sync-1', entries: [{ sourceRow: 1, record: updated }] };
     const imported = await request('/desktop/import-batches', { method: 'POST', token: grant.token, origin: null, body });
     assert.equal(imported.status, 200);
@@ -298,6 +490,8 @@ test('CSV preview and Electron import share post identity, retain follow state, 
     assert.equal(result[0].content, 'B');
     assert.equal(result[0].comments_reported, 4);
     assert.equal(result[0].notes, 'Track');
+    assert.equal(result[0].group_id, manualGroup.id);
+    assert.equal(result[0].category, 'Saved category');
     assert.equal(db.prepare('SELECT count(*) AS n FROM social_posts').get().n, 1);
     assert.equal(db.prepare('SELECT count(*) AS n FROM social_observations').get().n, 2);
 
